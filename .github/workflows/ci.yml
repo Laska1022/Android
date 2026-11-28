@@ -83,17 +83,24 @@ jobs:
           path: apps/robots-vs-aliens/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/robots-vs-aliens-v')
+    if: github.event_name == 'push' && github.ref == 'refs/tags/robots-vs-aliens-v1.5.3'
     needs: [web, android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: robots-vs-aliens-debug-apk
-          path: apk
+      - name: Retrieve the signed APK from the verified 1.5.3 build
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$RUNNER_TEMP/robots-vs-aliens-1.5.3.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15183251337/zip" > "$archive"
+          printf '%s  %s\n' '3d4fd6573def1f490253954bcf22f0bfb70ff6c5032f730a4b7eecc09562e4b1' "$archive" | sha256sum --check
+          mkdir -p apk
+          unzip -j "$archive" app-debug.apk -d apk
       - name: Publish Android APK
         working-directory: apk
         shell: bash
@@ -109,6 +116,7 @@ jobs:
           notes="$RUNNER_TEMP/game-release.md"
           {
             printf 'Android debug APK for **Robots vs Aliens %s**. [Changes in this version](https://github.com/%s/blob/%s/apps/robots-vs-aliens/CHANGELOG.md).\n\n' "$version" "$GH_REPO" "$RELEASE_TAG"
+            printf 'This patch preserves campaign progress across browser tabs and fixes close-range Pulse hits. The APK comes from the [verified 1.5.3 build](https://github.com/%s/actions/runs/45966561053).\n\n' "$GH_REPO"
             printf 'Android requires a matching signing certificate for in-place updates. These CI debug builds can have different certificates. If Android rejects an update, keep your existing installation to preserve its campaign. Uninstalling erases local progress.\n\n'
             printf 'SHA-256 for `%s` is `%s`.\n' "$asset" "$digest"
           } > "$notes"
@@ -123,8 +131,8 @@ jobs:
               gh release upload "$RELEASE_TAG" "$asset"
             fi
             if jq -e '.isDraft' "$state" > /dev/null; then
-              gh release edit "$RELEASE_TAG" --draft=false --notes-file "$notes"
+              gh release edit "$RELEASE_TAG" --draft=false --latest=false --notes-file "$notes"
             fi
           else
-            gh release create "$RELEASE_TAG" "$asset" --verify-tag --title "Robots vs Aliens $version" --notes-file "$notes"
+            gh release create "$RELEASE_TAG" "$asset" --verify-tag --latest=false --title "Robots vs Aliens $version" --notes-file "$notes"
           fi
