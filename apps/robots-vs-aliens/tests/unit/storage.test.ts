@@ -48,6 +48,33 @@ describe('save data', () => {
       robotSkin: 'cobalt',
     });
   });
+  it('changes language in a legacy save without losing newer progress or cosmetics', async () => {
+    let value = JSON.stringify({
+      language: 'unsupported',
+      unlocked: 2,
+      best: 7100,
+      stars: [3, 2],
+      fieldSkin: 'polar',
+    });
+    vi.stubGlobal('localStorage', {
+      getItem: () => value,
+      setItem: (_key: string, next: string) => {
+        value = next;
+      },
+    });
+    expect(loadSave().language).toBe('system');
+    const stale = { unlocked: 0, best: 0, stars: [0] };
+    expect(await storeSave(stale, { language: 'ru' })).toBe(true);
+    expect(await storeSave(stale, { battleLayout: 'classic' })).toBe(true);
+    expect(loadSave()).toMatchObject({
+      language: 'ru',
+      unlocked: 2,
+      best: 7100,
+      stars: [3, 2, 0, 0, 0],
+      fieldSkin: 'polar',
+      battleLayout: 'classic',
+    });
+  });
   it('sanitizes corrupt and out-of-range progress', () => {
     vi.stubGlobal('localStorage', { getItem: () => '{broken' });
     expect(loadSave().stars).toEqual([0, 0, 0, 0, 0]);
@@ -59,11 +86,28 @@ describe('save data', () => {
       best: 0,
       stars: [3, 0, 0, 0, 0],
       muted: false,
-      reducedMotion: false,
+      reducedMotion: null,
       difficulty: 'cadet',
       robotSkin: 'standard',
       alienSkin: 'standard',
+      battleLayout: 'expanded',
+      fieldSkin: 'standard',
+      language: 'system',
     });
+  });
+  it('inherits device motion only when the v1 save has no valid override', () => {
+    for (const [value, expected] of [
+      [undefined, null],
+      [null, null],
+      ['off', null],
+      [false, false],
+      [true, true],
+    ] as const) {
+      vi.stubGlobal('localStorage', {
+        getItem: () => JSON.stringify({ reducedMotion: value, best: 4200 }),
+      });
+      expect(loadSave()).toMatchObject({ reducedMotion: expected, best: 4200 });
+    }
   });
   it('keeps v1 progress while accepting only supported campaign difficulty values', () => {
     const raw = {
@@ -80,6 +124,49 @@ describe('save data', () => {
         difficulty: difficulty === 'veteran' ? 'veteran' : 'cadet',
         robotSkin: 'standard',
         alienSkin: 'standard',
+        battleLayout: 'expanded',
+        fieldSkin: 'standard',
+        language: 'system',
+      });
+    }
+  });
+  it('starts new players on turf and retains the original floor for legacy campaigns', () => {
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    expect(loadSave().fieldSkin).toBe('turf');
+    for (const [raw, expected] of [
+      [{ best: 4200 }, 'standard'],
+      [{ fieldSkin: 'standard' }, 'standard'],
+      [{ fieldSkin: 'turf' }, 'turf'],
+    ] as const) {
+      vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(raw) });
+      expect(loadSave().fieldSkin).toBe(expected);
+    }
+  });
+  it('restores layout and field skin independently while preserving older campaign progress', () => {
+    for (const [layout, field, wantLayout, wantField] of [
+      ['classic', 'foundry', 'classic', 'foundry'],
+      ['expanded', 'polar', 'expanded', 'polar'],
+      ['old', 'foundry', 'expanded', 'foundry'],
+      ['classic', 'toString', 'classic', 'standard'],
+    ]) {
+      vi.stubGlobal('localStorage', {
+        getItem: () =>
+          JSON.stringify({
+            unlocked: 4,
+            best: 4500,
+            robotSkin: 'foundry',
+            alienSkin: 'ember',
+            battleLayout: layout,
+            fieldSkin: field,
+          }),
+      });
+      expect(loadSave()).toMatchObject({
+        unlocked: 4,
+        best: 4500,
+        robotSkin: 'foundry',
+        alienSkin: 'ember',
+        battleLayout: wantLayout,
+        fieldSkin: wantField,
       });
     }
   });

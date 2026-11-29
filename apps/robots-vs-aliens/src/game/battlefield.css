@@ -1,0 +1,444 @@
+/* The canvas, tile buttons, pickups and lane marker share this coordinate space. */
+.battle-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.energy-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+button.energy-target {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+button.energy-target:active:not(:disabled) {
+  transform: translate(-50%, -50%);
+}
+.energy-core {
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 2.5vw, 34px);
+  height: clamp(24px, 2.5vw, 34px);
+  border: 2px solid #ffe4a1;
+  border-radius: 34% 45% 34% 45%;
+  background: linear-gradient(145deg, #a86a22, #49331c 65%);
+  box-shadow:
+    0 0 0 2px #4e351b,
+    0 0 9px 2px #ffc65d99,
+    inset 0 1px 2px #ffffbf7a;
+}
+.energy-core svg {
+  width: 70%;
+  height: 70%;
+  fill: #ffdc80;
+  stroke: #fff4c4;
+}
+.energy-target.expiring .energy-core {
+  border-style: dashed;
+}
+button.energy-target:focus-visible {
+  outline-color: #fff0b0;
+}
+#field-sample {
+  display: inline-block;
+  width: 43px;
+  height: 30px;
+  border: 1px solid #758b90;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11px, #82949b66 12px 13px),
+    linear-gradient(160deg, #4b6269, #253842);
+  background-size: cover;
+}
+
+body.in-mission {
+  min-width: 0;
+}
+.mission-vitals {
+  display: contents;
+}
+
+/* The same controls participate in the mission grid and the Classic console. */
+.arena-view {
+  --gutter: clamp(6px, 1.5vw, 24px);
+  --camera-top: 133;
+  --camera-height: 466;
+  display: grid;
+  grid-template:
+    'energy cards cards cards abilities' auto
+    'field field field field field' minmax(0, 1fr)
+    'vitals vitals status actions tools' auto / clamp(66px, 8.5vw, 148px) auto minmax(0, 1fr)
+    auto auto;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 240px;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: linear-gradient(175deg, #19343a, #0c1c24 70%);
+}
+.arena-view
+  :is(.site-header, main, .console, .console-body, .battle-column, .deck, .hud, .battle-toolbar) {
+  display: contents;
+}
+.arena-view
+  :is(
+    .brand,
+    .connection,
+    .console-top,
+    .deck-heading,
+    .loadout-tip,
+    .arena-caption,
+    .bot-details small
+  ) {
+  display: none;
+}
+.arena-view .energy-stat {
+  grid-area: energy;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  align-self: stretch;
+  justify-content: center;
+  padding: 3px;
+  gap: 0 4px;
+  color: #f9d791;
+  background: linear-gradient(100deg, #533d263d, transparent);
+  border-right: 1px solid #526261;
+}
+.arena-view .energy-stat > span {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.arena-view .energy-stat strong {
+  min-width: 0;
+  font-size: clamp(25px, 3vw, 43px);
+}
+.arena-view .bot-cards {
+  grid-area: cards;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(3px, 0.55vw, 9px);
+  min-width: 0;
+  padding: 5px var(--gutter);
+}
+.arena-view .bot-card {
+  --art-width: clamp(34px, 4.7vw, 78px);
+  display: grid;
+  grid-template-columns: var(--art-width) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 clamp(2px, 0.55vw, 9px);
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 5px;
+  text-align: left;
+  background: linear-gradient(125deg, #29424a, #12242d);
+}
+.arena-view .bot-card.selected {
+  border-color: var(--bot-color);
+  box-shadow: inset 0 -3px var(--bot-color);
+  background: linear-gradient(125deg, #345053, #1b3439);
+}
+.arena-view .bot-card img {
+  grid-row: span 2;
+  width: 100%;
+  height: var(--art-width);
+}
+.arena-view .bot-details {
+  align-self: end;
+  align-items: start;
+  min-width: 0;
+}
+.arena-view .bot-details strong {
+  font: 600 clamp(12px, 1.4vw, 23px)/1.05 var(--display);
+}
+.arena-view .bot-cost {
+  align-self: start;
+  justify-self: start;
+  margin: 3px 0 0;
+  font-size: clamp(8px, 0.8vw, 13px);
+}
+.arena-view .keycap {
+  top: 3px;
+  left: 4px;
+}
+.arena-view .abilities {
+  grid-area: abilities;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: auto;
+  min-width: 0;
+  padding: 5px var(--gutter) 5px 0;
+  margin: 0;
+}
+.arena-view .abilities button {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: auto;
+  padding: 3px 6px;
+  justify-content: center;
+}
+.arena-view #arena {
+  grid-area: field;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  border-block: 1px solid #567579;
+}
+/* Frame x = 95..1200, with room at the right for a complete incoming alien. */
+.arena-view .battle-scene {
+  position: absolute;
+  right: 0;
+  top: calc(-100% / var(--camera-height) * var(--camera-top));
+  width: calc(100% * 1200 / 1105);
+  height: calc(100% * 700 / var(--camera-height));
+}
+.arena-view #battlefield {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.arena-view .incoming-lane-label {
+  top: 3px;
+  right: 1%;
+  bottom: auto;
+}
+.arena-view .mission-vitals {
+  grid-area: vitals;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 1.2vw, 18px);
+  padding: 4px var(--gutter);
+}
+.arena-view .wave-stat {
+  margin: 0;
+}
+.arena-view .tactical-status {
+  grid-area: status;
+  align-self: center;
+  max-width: none;
+  margin: 0;
+  padding: 4px var(--gutter);
+  font-size: clamp(10px, 0.95vw, 15px);
+  line-height: 1.3;
+}
+.arena-view .battle-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  padding: 3px 4px;
+}
+.arena-view .site-header nav {
+  grid-area: tools;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px var(--gutter);
+  border-inline-start: 1px solid #30454b;
+}
+.arena-view #guide-button span {
+  display: none;
+}
+.arena-view :is(.site-header button, #pause-button, .tool-button) {
+  width: auto;
+  height: 38px;
+  min-width: 38px;
+  min-height: 34px;
+  padding: 4px 7px;
+}
+.arena-view .site-header button {
+  display: inline-flex;
+}
+.arena-view .ability small {
+  margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+  .arena-view .integrity span,
+  .arena-view .wave-stat > span,
+  .arena-view .energy-stat > span,
+  .arena-view .keycap {
+    display: none;
+  }
+  .arena-view .mission-vitals {
+    gap: 8px;
+  }
+  .arena-view .integrity > svg {
+    display: block;
+    width: 13px;
+    height: 16px;
+  }
+  .arena-view .integrity {
+    gap: 3px;
+  }
+  .arena-view #hearts {
+    gap: 2px;
+    margin: 0;
+  }
+  .arena-view #hearts i {
+    width: 5px;
+    height: 11px;
+  }
+  .arena-view .wave-stat strong {
+    font-size: 21px;
+  }
+  .arena-view .wave-stat small {
+    font-size: 12px;
+  }
+  .arena-view .ability {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .arena-view .ability > span > [data-caption='strike'] {
+    display: none;
+  }
+  .arena-view .ability small {
+    font-size: 7px;
+    letter-spacing: 0;
+    line-height: 1.05;
+    text-align: center;
+  }
+  .arena-view .recycle-button {
+    flex-direction: column;
+  }
+  .arena-view .recycle-button span {
+    font-size: 8px;
+  }
+  .arena-view .tactical-status {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .arena-view {
+    --gutter: 5px;
+  }
+  .arena-view .bot-cards,
+  .arena-view .abilities {
+    padding-block: 3px;
+  }
+  .arena-view .bot-card {
+    --art-width: clamp(28px, 4.6vw, 45px);
+    padding-inline: 2px;
+  }
+  .arena-view :is(.site-header button, #pause-button, .tool-button) {
+    height: 34px;
+    min-width: 34px;
+    padding: 2px 5px;
+  }
+}
+@media (orientation: portrait) {
+  .arena-view {
+    --camera-top: 65;
+    --camera-height: 570;
+    grid-template:
+      'energy vitals vitals tools' auto
+      'cards cards cards cards' auto
+      'field field field field' minmax(0, 1fr)
+      'status status status status' auto
+      'abilities abilities actions actions' auto / max-content minmax(0, 1fr) minmax(0, 1fr)
+      max-content;
+  }
+  .arena-view .mission-vitals {
+    justify-content: center;
+  }
+  .arena-view .bot-cards {
+    padding: 4px var(--gutter) 6px;
+  }
+  .arena-view .bot-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 3px 1px 6px;
+  }
+  .arena-view .bot-card img {
+    height: clamp(28px, 7vw, 50px);
+  }
+  .arena-view .bot-details,
+  .arena-view .bot-cost {
+    align-self: center;
+    margin: 0;
+  }
+  .arena-view .tactical-status {
+    padding: 5px var(--gutter) 1px;
+  }
+  .arena-view .abilities {
+    padding: 3px 0 3px var(--gutter);
+  }
+  .arena-view .abilities button {
+    min-width: 36px;
+  }
+  .arena-view .battle-actions {
+    justify-content: end;
+    padding-right: var(--gutter);
+  }
+  .arena-view .energy-stat {
+    padding-inline: var(--gutter);
+  }
+  .arena-view .site-header nav {
+    border: 0;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 360px) and (orientation: portrait) {
+  .arena-view .mission-vitals {
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  .arena-view .energy-stat,
+  .arena-view .abilities button {
+    padding-inline: 2px;
+  }
+  .arena-view .site-header nav {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+  .arena-view .battle-actions {
+    gap: 2px;
+    padding-inline: 2px 4px;
+  }
+  .arena-view .battle-actions button {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .arena-view :is(#wave-button, #collect-button) svg {
+    display: none;
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .arena-view {
+    grid-template:
+      'energy cards cards abilities' auto
+      'field field field field' minmax(0, 1fr)
+      'status status status status' auto
+      'vitals vitals actions tools' auto / 60px minmax(0, 1fr) auto auto;
+  }
+  .arena-view .bot-card {
+    --art-width: 22px;
+    column-gap: 2px;
+    padding-inline: 1px;
+  }
+  .arena-view .tactical-status {
+    padding: 2px var(--gutter) 0;
+  }
+}

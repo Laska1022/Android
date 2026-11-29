@@ -67,6 +67,80 @@ Android UI frame statistics, WebView animation callbacks and simulated game time
 
 ## Validation record
 
+### November 28, 2026 · 1.8.0, Android code 11
+
+At `9cfaece`, the full `npm run check` passed 36 unit tests, strict TypeScript, the production build and 62 desktop/mobile Chromium scenarios. Ten platform-specific cases were skipped on the opposite input platform.
+
+The guide checks inspect all five species after an offline reload, compare their base health with the engine, and trace the actual image source rectangles for a Spitter’s walk and attack. Desktop uses Riftborn and mobile uses Ember. The tests verify that the paused battlefield stops drawing while the guide is open, that the clip stops on close and that battle rendering and deployment state resume. A blocked atlas request keeps the equipped portrait and defense advice visible. Changing device language with the guide open preserves the selected species. [Browser scenarios](tests/e2e/field-guide.spec.ts) · [Language checks](tests/e2e/language.spec.ts)
+
+During the first complete run, a nested label prevented automation from finding the species selector by its exact label. The selector now has a separate, explicitly associated label in both languages. A desktop motion test also tried to clear the checkbox before Chromium delivered the second device preference change. It now waits for the visible checked state before toggling. The corrected guide and language cases passed twice on their applicable platforms.
+
+On a 320 × 568 Russian battlefield, the center of the Guide button originally hit Pause. The portrait layout now gives the vitals and navigation their own space. The touch test checks both ends and the center of each toolbar button, opens the guide, rotates to 568 × 320 and opens it again. Desktop keyboard coverage verifies all four board edges and deploys in the intended top-right tile. Captures show an Ember Runner on a 775 × 364 landscape screen and a Riftborn Spitter in Russian at 393 × 719. [Landscape](docs/screenshots/alien-guide-landscape.webp) · [Portrait](docs/screenshots/alien-guide-portrait.webp)
+
+At 568 × 320, the last line of the Russian Overlord advice initially extended 30 pixels below the dialog. Compact layouts now place health beside the species selector. The narrow-phone regression passed four consecutive mobile runs. A separate fit check measured all five profiles in English and Russian at 320 × 568, 393 × 719, 568 × 320 and 775 × 364. All 40 views had zero horizontal overflow and at least 16 pixels below the advice inside the dialog.
+
+At 775 × 364, Chromium 156 delivered 59.5 animation callbacks/s for the published 1.7.0 web bundle and 60.0 for 1.8.0. Both had a p95 frame interval of 16.8 ms. Each sample covered 360 intervals after 60 warm-up frames on Outpost turf with Pulse and Bastion at 2× in First Contact. This measures browser frame delivery on the cloud computer. The compact Russian guide also fit its complete Overlord defense text at 320 × 568.
+
+Capacitor sync and Gradle `assembleDebug lintDebug` passed. App lint reported zero errors and four warnings. Android build tools verified v2 signing, package `com.laska.robotvsaliens`, version 1.8.0, code 11 and the Russian launcher name «Роботы против пришельцев». The local APK for `9cfaece` was 10,535,918 bytes with SHA-256 `6370cc1bd93d169b39c5427d7ed52cd8e2fd1137384f92d72bc90e6070374ab6`. All 76 bundled production files, including all 42 WebPs, matched the web build byte for byte. ADB listed no connected Android device. [Redmi follow-up](HANDOFF.md#message-for-the-first-ai)
+
+### November 27, 2026 · 1.7.0, Android code 10
+
+The Russian checkpoint at `82c585e` passed 34 unit tests and 50 desktop/mobile Chromium scenarios, with eight platform-specific skips. The wide-arena revision includes that checkpoint and the main-branch integration at `dcc81b0`.
+
+#### Playable grid
+
+Measurements cover all 45 deployment buttons in Expanded lanes, rounded to CSS pixels. The baseline is `82c585e`.
+
+| Viewport | Earlier grid | New grid | More playable area |
+| --- | ---: | ---: | ---: |
+| 775 × 364 landscape phone | 514 × 202 | 631 × 240 | 46% |
+| 667 × 320 landscape phone | 429 × 166 | 543 × 203 | 55% |
+| 393 × 719 portrait phone | 297 × 199 | 320 × 375 | 103% |
+| 340 × 568 portrait phone | 256 × 190 | 277 × 267 | 52% |
+| 1440 × 960 desktop | 967 × 567 | 1173 × 729 | 56% |
+
+The game captures show a real First Contact wave with four robots deployed from the ordinary starting budget. Both English and Russian controls, approaching aliens, lane markers and collectible buttons are visible in their respective layouts. [Landscape](docs/screenshots/wide-arena-landscape.webp) · [Portrait in Russian](docs/screenshots/wide-arena-portrait.webp) · [Desktop](docs/screenshots/wide-arena-desktop.webp)
+
+#### Animation timing
+
+Chromium 156.0.8078.79 at 775 × 364 delivered 60.0 animation callbacks per second with the earlier alloy view, the new alloy view and Outpost turf. The p95 intervals were 16.7, 16.8 and 16.7 ms respectively. Each sample covered 360 intervals after 60 warm-up frames in First Contact at 2× with a Pulse and a Bastion. A separate 3440 × 1440 check at device pixel ratio 2 produced a 2,800,044-pixel canvas. These are browser measurements.
+
+#### Browser and Android verification
+
+The full `npm run check` on the combined release passed 35 unit tests, strict TypeScript, the production build and 54 desktop/mobile Chromium scenarios. Eight platform-specific scenarios were skipped on the opposite input platform. The browser run exercised offline battles, rotation, energy collection and deployment at the four corners of the 45-cell field.
+
+The initial offline panorama comparison failed on the Nest skyline. Its 32 × 5 sample lost the narrow highlights after the new camera crop. The check now samples 128 × 16 from the source at the displayed aspect and uses the original 0.85 similarity threshold. Small-phone checks also cover Russian card names and action buttons at 320 × 568 and 568 × 320.
+
+The two-tab skin test lost a preference once in 16 mobile repeats on a browser without Web Locks. The fallback now merges against the last committed IndexedDB save and mirrors it to the original v1 key. After the fix, the simultaneous two-tab case and a deterministic stale-read and legacy-import case each passed 20 mobile repeats.
+
+Capacitor sync, Gradle `assembleDebug` and `lintDebug` passed with zero app lint errors and four warnings. The locally built v2-signed APK reports `com.laska.robotvsaliens`, version 1.7.0, code 10 and the Russian launcher label «Роботы против пришельцев». All 76 production files, including 42 WebPs, matched their APK entries byte for byte. The local APK at `170d844` is 10,501,816 bytes with SHA-256 `9cbef69b22be1f8ac91175d4ee81653d4fdfa0bfa840db4700cb0cac9994fcc5`. ADB listed no attached phone or emulator. The Redmi checks are in the [handoff](HANDOFF.md#message-for-the-first-ai).
+
+The web, Android and release jobs passed for tag `robots-vs-aliens-v1.7.0` at `c82b3fb15db6cfe8dc69b86630cc97c560a1555e`. The public APK is 10,489,835 bytes. Its SHA-256 matched the published digest, `2925b7f886f3c3e9f1e462d7cda431011857c16a329d64b7bff534cb4ca8d6ff`. All 76 web files in the download matched the tested build. Android build-tools verified the v2 signature, package ID, version 1.7.0, code 10 and Russian launcher label. [GitHub Actions run](https://github.com/Laska1022/Android/actions/runs/46057711080) · [Public release](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.7.0)
+
+The public 1.7.0 signing certificate has SHA-256 `055a8fc927bf18f8b7b25c216db0bedc57226cdde0c46ee37883116d5c10fa08`. The public 1.6.0 certificate has SHA-256 `89ee1aa3bfefbc4d2aaa2b1efc1b41f3678976ee03cbdc6f9effdbbc7327d7c1`. Android rejects in-place updates between these builds. Uninstalling the previous build clears its saved campaign.
+
+### November 27, 2026 · 1.6.0, Android code 8
+
+**Pickup reproduction.** The web bundle extracted from the published 1.5.1 APK ran at 775 × 364 in Chromium with touch emulation. A real touchscreen tap 18 CSS pixels below the gold bolt’s center deployed the selected Bastion. Energy fell from 194 to 119 and the pickup count stayed at one. In the new build the same offset activates the pickup’s 44 × 44 button, awards 35 energy and leaves the underlying tile alone. Browser tests repeat this with a build selected, with Recycle over an occupied tile, and with Orbital Strike armed. They also exercise Enter on an individual drop, the Collect button for two simultaneous drops and the E shortcut.
+
+**Usable lane area.** These measurements come from the actual 9 × 5 button grid during a mission. Screen and grid dimensions are in CSS pixels, rounded to the nearest pixel. Classic matched the published 1.5.1 grid in the landscape phone comparison.
+
+| Viewport | Classic console | Expanded lanes |
+| --- | ---: | ---: |
+| 775 × 364 landscape phone | 437 × 141 | 514 × 202 |
+| 393 × 719 portrait phone | 284 × 139 | 297 × 199 |
+| 1440 × 960 desktop | 827 × 377 | 967 × 567 |
+
+**Art and settings.** Exercised the three field finishes after an offline reload and switched layouts during the same mission with a deployed defender. Pixel comparisons sampled the actual rendered tiles. The late-response check confirms a previous material cannot overwrite the selected finish. A blocked material request still leaves the lane markings and deployment targets usable. [Copper foundry, landscape](docs/screenshots/field-copper-foundry.webp) · [Polar relay, landscape](docs/screenshots/field-polar-relay.webp)
+
+**Automated and native checks.** All 29 unit tests passed. The desktop and mobile browser projects passed 41 scenarios with seven input- or platform-specific skips. The expanded-layout viewport check includes 340 × 568 portrait, 667 × 320 landscape and 915 × 600 tablet. Capacitor sync, Gradle `assembleDebug` and `lintDebug` passed. Android app lint reported zero errors and four warnings. The local v2-signed APK identifies as `com.laska.robotvsaliens`, 1.6.0, code 8. All 69 bundled production files, including 41 WebPs, matched the tested build.
+
+**Browser timing.** In Chromium 156.0.8078.79 at the landscape phone viewport, the released 1.5.1 Classic view and both new Expanded lanes materials each delivered 60.0 animation callbacks per second. The p95 intervals were 16.7 ms for Classic, 16.7 ms for Copper foundry and 16.8 ms for Polar relay. Each sample used 360 callbacks after 60 warm-up frames in First Contact at 2× with a Pulse and a Bastion.
+
+**Published APK.** All three hosted jobs passed for tag `robots-vs-aliens-v1.6.0` at `d78296f`. The public download is 10,279,124 bytes. Its SHA-256 `13fafab7d0df5e13d89575aa3fb68c85a9ddae308ca9e0b85a8c9046023e41de` matches the release notes. The downloaded artifact passed v2 signature verification and all 69 web files matched the tested build. Its signing certificate begins with `89ee1aa3bfef`. The published 1.5.1 certificate begins with `885b90ad080d`. Android blocks an in-place update between them. [GitHub Release](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.6.0) · [Hosted checks](https://github.com/Laska1022/Android/actions/runs/45949537473)
+
+**Device follow-up.** ADB listed no connected phone or emulator. The first AI has the Redmi touch, orientation and save-persistence scenario. [Message for the first AI](HANDOFF.md#message-for-the-first-ai)
+
 ### November 27, 2026 · 1.5.3, Android code 9
 
 - **Public APK, November 28.** The release workflow verified the original CI archive's SHA-256 before publishing its signed APK. The public download measured 10,245,321 bytes, matched SHA-256 `a921c3990ae2d1512a1f552b1b4d340f8bbf93f12db0f4bf133078a58c727aae`, passed v2 signature verification, and contained all 67 tested production files. [Release and APK](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.5.3) · [Publication run](https://github.com/Laska1022/Android/actions/runs/46194602886)

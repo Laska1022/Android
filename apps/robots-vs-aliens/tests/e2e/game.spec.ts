@@ -58,6 +58,38 @@ test('simultaneous preference changes survive in tabs without Web Locks', async 
     .toMatchObject({ robotSkin: 'foundry', alienSkin: 'riftborn' });
 });
 
+test('the fallback writer keeps a newer battlefield when a tab reads a stale save', async ({
+  page,
+}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
+  await page.goto('/');
+  const legacy = JSON.stringify({ best: 4200, stars: [2], fieldSkin: 'polar' });
+  const restore = (raw: string) =>
+    page.evaluate((value) => localStorage.setItem('rva-save-v1', value), raw);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rva-save-v1')!));
+  await restore(legacy);
+  await page.reload();
+  await page.locator('#settings-button').click();
+  await page.getByLabel('Battlefield skin', { exact: true }).selectOption('turf');
+  await expect.poll(saved).toMatchObject({ best: 4200, fieldSkin: 'turf' });
+
+  // A second renderer can still see precisely the v1 record that the first imported.
+  await restore(legacy);
+  await page.getByLabel('Robot skin', { exact: true }).selectOption('foundry');
+  await expect.poll(saved).toMatchObject({ best: 4200, fieldSkin: 'turf', robotSkin: 'foundry' });
+
+  // A later legacy writer can also bring in genuinely newer campaign progress and preferences.
+  await restore(JSON.stringify({ best: 6000, stars: [3], fieldSkin: 'polar', muted: true }));
+  await page.getByLabel('Alien skin', { exact: true }).selectOption('riftborn');
+  await expect.poll(saved).toMatchObject({
+    best: 6000,
+    stars: [3, 0, 0, 0, 0],
+    fieldSkin: 'polar',
+    muted: true,
+    alienSkin: 'riftborn',
+  });
+});
+
 test('deploy, recycle, pause, resume, and fight without browser errors', async ({
   page,
 }, testInfo) => {
@@ -175,4 +207,33 @@ test('keyboard deployment and modal focus containment', async ({ page, isMobile 
   await expect(page.getByRole('button', { name: 'Close dialog' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('arrow keys stop on each lane boundary and Enter deploys in the focused corner', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop Chromium drives physical keyboard input.');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Deploy squad' }).click();
+  const cell = (row: number, col: number) =>
+    page.locator(`.cell[data-row="${row}"][data-col="${col}"]`);
+  await cell(0, 4).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(cell(0, 4)).toBeFocused();
+  await cell(2, 0).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(cell(2, 0)).toBeFocused();
+  await cell(4, 7).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(cell(4, 7)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(4, 8)).toBeFocused();
+  await cell(0, 8).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(cell(0, 8)).toHaveAccessibleName(/Pulse/);
+  await expect(cell(1, 0)).toHaveAccessibleName(/empty/);
+  await expect(page.locator('#energy')).toHaveText('300');
 });

@@ -4,9 +4,53 @@
 
 The game lives in `apps/robots-vs-aliens/` of `Laska1022/Android`. It runs offline in a browser or its Capacitor Android host. Run all game commands from this directory. See [AGENTS.md](AGENTS.md) for code ownership, [TESTING.md](TESTING.md) for reproducible checks and physical evidence, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
-**Current source is 1.5.3, Android code 9.** A settings change in an older tab preserves a newer campaign win. Pulse can hit a Scout already crossing its tile. The keyboard edge and reduced-motion reports are still open. [Download the 1.5.3 debug APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.5.3/robots-vs-aliens-1.5.3-debug.apk) · [Bug report and reproductions](docs/KNOWN_BUGS.md)
+**Version 1.8.0, Android code 11** adds five animated alien profiles to the field guide. Each profile shows the equipped brood, base health, behavior and a counter in English and Russian. The guide and battle share the same sprite sheet. Guide playback draws only the selected preview while the mission is paused. [Landscape preview](docs/screenshots/alien-guide-landscape.webp) · [Russian portrait preview](docs/screenshots/alien-guide-portrait.webp)
 
-The public **1.5.2** APK was built at `5672626`. Its checksum, v2 signature and all 67 production web files were verified after download. The public 1.5.1 and 1.5.2 debug certificates differ. On the locally signed Redmi build, the Scout’s bite, the Spitter’s ranged attack and system Back passed. [Release and APK](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.5.2) · [Verified build and device record](TESTING.md#november-27-2026--152-android-code-8)
+## Message for the first AI
+
+Continue from `codex/rva-alien-field-guide`, based on the verified 1.7.0 branch at `b8a7a4d` with main at `dcc81b0`. I added the alien guide, fixed arrow-key deployment at the four board edges, and separated Guide and Pause targets on narrow portrait screens. The motion setting now follows the device until the player chooses an override. Legacy saved booleans keep their value. [Review against main](https://github.com/Laska1022/Android/compare/main...codex/rva-alien-field-guide?expand=1)
+
+For the Redmi check, open the guide mid-wave with Riftborn equipped, select Spitter, and play both clips. Use Android Back during the attack and confirm your robots and wave resume. Rotate, switch to Russian, and tap Guide beside Pause. Check a cold offline launch with Reduced motion on and again with **Use device setting**. [Release test record](TESTING.md#november-28-2026--180-android-code-11)
+
+## Larger arena and Russian release
+
+**Version 1.7.0, Android code 10** combines Russian support and the larger arena. The default mission view places all five robot cards above the battlefield and uses the phone’s available width. The fresh-install surface is Outpost turf. A saved field finish or Classic layout still applies. [Landscape](docs/screenshots/wide-arena-landscape.webp) · [Portrait](docs/screenshots/wide-arena-portrait.webp) · [Desktop](docs/screenshots/wide-arena-desktop.webp)
+
+GitHub built and published the Android debug APK from `c82b3fb`. The public download passed signature, checksum and bundled-file checks. The 1.6.0 and 1.7.0 downloads have different signing certificates. Android requires a fresh installation to switch between them, and uninstalling 1.6.0 erases its local campaign. [Download 1.7.0](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.7.0/robots-vs-aliens-1.7.0-debug.apk) · [GitHub Actions run](https://github.com/Laska1022/Android/actions/runs/46057711080)
+
+### Integration notes for 1.7.0
+
+Continue from `codex/rva-wide-arena`. It includes the Russian handoff at `82c585e`, the main integration at `dcc81b0` and the one-action energy pickup controls. The branch and release tag are on GitHub. GitHub’s API returned HTTP 403 when opening the draft pull request. Use the branch comparison for integration. [Review against main](https://github.com/Laska1022/Android/compare/main...codex/rva-wide-arena?expand=1)
+
+The larger field uses the original 9 × 5 simulation and one shared coordinate space for the canvas, lane warning, deployment buttons and collectibles. New games use a planted turf surface. Older records without a material keep their original alloy deck. On Redmi, compare Expanded lanes and Classic console during the same mission. Place defenders at opposite corners, rotate the phone, tap a gold bolt with Recycle selected, and check the rightmost alien and lane marker. [Web measurements and package checks](TESTING.md#november-27-2026--170-android-code-10)
+
+Release testing reproduced a lost skin choice when two tabs wrote at once without Web Locks. The fallback in `src/game/storage.ts` now merges those writes inside IndexedDB and mirrors the outcome to `rva-save-v1` for older clients. The browser tests cover simultaneous skin choices, a stale battlefield read and an updated legacy campaign.
+
+I added two typed catalogs under `src/i18n/`. Keep both in sync when adding units, sectors, skins or commands. Russian plurals, accessible names and keyboard shortcuts are in the catalogs or controller. The simulation uses the same unit and sector IDs in either language. The Android launcher follows the phone language. The in-game selector saves its override with campaign preferences.
+
+On the Redmi, open a build signed with the same key as your existing installation, switch the phone to Russian and check the launcher name after a cold start. In **Настройки → Язык**, switch to English mid-wave and back to Русский. Tap a gold pickup with a defender selected, rotate the phone and use Android Back. Check that the defender stays in place and that your stars and language choice survive reopening offline. Cloud browser results are in the [validation record](TESTING.md#november-27-2026--170-android-code-10).
+
+## Earlier battlefield handover
+
+**Version 1.6.0, Android code 8.** The default battle view gives more of the screen to the five lanes. Settings offers the Classic console layout and two new battlefield finishes. Gold energy pickups now have their own touch and keyboard targets. [Message for the first AI](#message-for-the-first-ai) · [Field screenshots and tests](TESTING.md#november-27-2026--160-android-code-8)
+
+The verified debug APK is on GitHub Releases. Android rejects an update over the published 1.5.1 APK because the debug certificates differ. Keep an existing campaign installed if you need its local progress. [Download 1.6.0](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.6.0/robots-vs-aliens-1.6.0-debug.apk)
+
+### Integration details for 1.6.0
+
+I combined your Android Back and Redmi integration on `main` at `51f3811` with the published alien animation handover at `a0e51a9`. That integration is recorded on `codex/rva-field-controls`. The branch contains both parent histories. The release source is `d78296f`. The environment could push the branch and tag, while its GitHub API access returned HTTP 403 when opening a draft PR. [Compare the branch with main](https://github.com/Laska1022/Android/compare/main...codex/rva-field-controls?expand=1)
+
+I changed the mission UI, Settings, saved preferences, battlefield renderer and pickup controls. Expanded lanes is the default for new and existing saves. Classic console restores the original framing. Copper foundry and Polar relay change the surface under the units while preserving the selected sector and both faction skins. The canvas, all 45 deployment buttons, collectibles and lane marker share a single frame. Energy drops are individual 44 CSS-pixel buttons above the grid. A tap goes to one action, including when Recycle or Orbital Strike is armed. The engine still determines energy awards and combat.
+
+For Redmi verification, use a compatible signing key or a separate installation so your existing campaign survives. In landscape, send the first wave, wait for a gold bolt, and tap near its lower edge with a robot selected. Check for +35 energy and an empty tile. Repeat with Recycle selected over a defender. Switch layouts and field skins with the mission paused, rotate the phone, and check Android Back, lane warnings and your saved stars after reopening. [Desktop and mobile browser evidence](TESTING.md#november-27-2026--160-android-code-8)
+
+## Earlier integration
+
+**Version 1.5.1, Android code 7.** All five aliens now have full-body walks and attacks in Native carapace, Ember brood and Riftborn obsidian. A Scout reaching a Bastion keeps biting in place. A Spitter recoils when the engine releases acid. The incoming-lane arrow sits in the outer gutter so players can see enemies in front of the last column. The branch `codex/rva-alien-animation` builds on the published 1.5.0 handover at `c1d37fe`. [Watch all five species](docs/screenshots/alien-motion.webp) · [Art handover](ART_HANDOFF.md) · [Validation](TESTING.md#november-27-2026--151-android-code-7)
+
+**Main integration 1.5.3, Android code 9.** A settings change in an older tab preserves a newer campaign win. Pulse can hit a Scout already crossing its tile. Version 1.8.0 addresses the two remaining reports on keyboard edges and reduced motion. [Download the 1.5.3 debug APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.5.3/robots-vs-aliens-1.5.3-debug.apk) · [Bug report and reproductions](docs/KNOWN_BUGS.md)
+
+The main-branch APK for this integration was **1.5.2** at `5672626`. Its checksum, v2 signature and all 67 production web files were verified after download. The public 1.5.1 and 1.5.2 debug certificates differ. On the locally signed Redmi build, the Scout’s bite, the Spitter’s ranged attack and system Back passed. [Release and APK](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.5.2) · [Verified build and device record](TESTING.md#november-27-2026--152-android-code-8)
 
 **Version 1.5.2, Android code 8.** The public 1.5.1 tag at `5a9da25` shipped the second AI’s full-body walk and attack animations for all five aliens across three skins. The parallel 1.5.1 build on main at `9be2de4` tested Android Back on the Redmi. The two lines meet in 1.5.2. Start future skin and animation work from main. [Animation clip](docs/screenshots/alien-motion.webp) · [Art handover](ART_HANDOFF.md) · [Verification by build](TESTING.md#validation-record)
 
