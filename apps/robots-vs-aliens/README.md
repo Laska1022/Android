@@ -2,6 +2,8 @@
 
 An original sci-fi lane-defense game. Build a squad of robots, manage energy, and defend a remote outpost from an alien invasion. Play in a desktop/mobile browser, install it as an offline web app, or build the included Android application.
 
+[Download the Android 1.9.0 debug APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.9.0/robots-vs-aliens-1.9.0-debug.apk) · [Release and signing details](TESTING.md#november-30-2026--190-android-code-12)
+
 ![Robots vs Aliens command screen](docs/screenshots/command-desktop.png)
 
 ## What's playable

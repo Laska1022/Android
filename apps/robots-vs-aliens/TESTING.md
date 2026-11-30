@@ -73,6 +73,10 @@ The full web check passed 44 unit tests, strict TypeScript, the production build
 
 The local Android build passed Capacitor sync, `assembleDebug` and `lintDebug`. Lint reported four warnings and zero errors. The v2-signed local APK declared `com.laska.robotvsaliens`, version 1.9.0, code 12. All 94 production files, including 60 WebPs, matched the bundled assets byte for byte. ADB listed no connected phone. [Phone follow-up](HANDOFF.md#current-state)
 
+The tagged build at `4c9f681` passed the GitHub web, Android and release jobs. The public APK is 13,148,642 bytes. Its SHA-256 is `a2151c6e0fa6f8a54bbdfdcda1e32b4a0c4862f9ab089b2f520be598663bdaf4`, matching the release notes. The downloaded APK passed v2 signature verification and contains all 94 tested web files. A separate simulation using the normal starting budget and a squad built around Arc and Spark cleared all five Cadet sectors at full core integrity at seeds 1, 42 and 123. [Download the verified APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.9.0/robots-vs-aliens-1.9.0-debug.apk) · [Tagged release build](https://github.com/Laska1022/Android/actions/runs/46475390219)
+
+The public 1.9.0 and 1.8.0 APKs use different debug signing certificates. Android requires matching certificates for an in-place update. Keep an existing 1.8.0 installation to preserve its local campaign. Uninstalling erases its data.
+
 ### November 28, 2026 · 1.8.0, Android code 11
 
 At `9cfaece`, the full `npm run check` passed 36 unit tests, strict TypeScript, the production build and 62 desktop/mobile Chromium scenarios. Ten platform-specific cases were skipped on the opposite input platform.
