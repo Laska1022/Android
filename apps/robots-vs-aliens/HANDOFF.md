@@ -8,6 +8,8 @@ The game lives in `apps/robots-vs-aliens/` of `Laska1022/Android`. It runs offli
 
 The planner in `src/game/squad-planner.ts` holds the temporary choices. `Game` validates the five robot IDs and their order, enforces membership and recharge, and supplies the same specialist schedule for scouting and combat. Drafts belong to a mission attempt. Campaign progress still uses the existing save. On a phone, check the draft in both orientations, use Android Back during a restart draft, return to the original battle and confirm that the deployed robots are still on their tiles.
 
+**Open combat bug in 1.9.0.** A Spitter can fire past a Bastion deployed on its tile and damage the robot behind it. Both the published web bundle and the seeded simulation reproduce the misplaced shot. [Reproduction and health readings](docs/KNOWN_BUGS.md#spitter-acid-bypasses-bastion-at-close-range)
+
 ## Earlier field guide release
 
 **Version 1.8.0, Android code 11** adds five animated alien profiles to the field guide. Each profile shows the equipped brood, base health, behavior and a counter in English and Russian. The guide and battle share the same sprite sheet. Guide playback draws only the selected preview while the mission is paused. [Landscape preview](docs/screenshots/alien-guide-landscape.webp) · [Russian portrait preview](docs/screenshots/alien-guide-portrait.webp)

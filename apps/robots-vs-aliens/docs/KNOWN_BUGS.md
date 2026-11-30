@@ -1,4 +1,23 @@
-# Robots vs Aliens 1.5.2 bug report
+# Robots vs Aliens bug reports
+
+## Spitter acid bypasses Bastion at close range
+
+**Open in 1.9.0.** On November 30, 2026, Chromium reproduced this using the web files extracted from the published Android APK. The field guide says Bastion intercepts acid aimed down its lane. If the player deploys Bastion on a Spitter that has just crossed the middle of a tile, the Spitter stops to attack, but its acid hits the robot behind Bastion. [Reviewed release](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.9.0)
+
+1. Play **The hollow** on Cadet with Bastion and Spark in the squad. Let a Spitter enter column 9 on an empty lane.
+2. When the Spitter’s center is just left of the tile’s center, place Bastion on that tile. Immediately place Spark one column to its left in the same lane.
+3. After four seconds, inspect both robots’ health. Repeating the placements a little earlier shows the expected interception.
+
+The controlled runs used seed 553, the first scheduled enemy in lane 3, the normal starting budget and 1× speed. Bastion started at 950 HP and Spark at 130 HP. The released interface and the fixed-step simulation gave the same readings.
+
+| Placement time after sending the wave | Bastion HP after four seconds | Spark HP after four seconds |
+| --- | ---: | ---: |
+| 7.85 s, before the Spitter reaches the tile center | 899 | 130 |
+| 9.78 s, just after it passes the center | 950 | 79 |
+
+At the later placement, the Spitter still selects Bastion as its blocker. Its projectile starts 0.3 tiles to the Spitter’s left, beyond Bastion’s collision interval, and travels left into Spark. A regression test should verify that Bastion absorbs the acid at both positions. [Projectile origin](https://github.com/Laska1022/Android/blob/4c9f6815dd9255d05790f38980594a6aee036808/apps/robots-vs-aliens/src/game/engine.ts#L677-L688) · [Acid collision](https://github.com/Laska1022/Android/blob/4c9f6815dd9255d05790f38980594a6aee036808/apps/robots-vs-aliens/src/game/engine.ts#L715-L726)
+
+## Earlier reports from 1.5.2
 
 Verified November 27, 2026 against `5672626` using the production web build in Chromium 156 and the game engine in Node 24. The existing `npm run check` passed 28 unit tests and 32 browser tests, with four platform-specific skips. The four cases below were reproduced separately. [Reviewed revision](https://github.com/Laska1022/Android/commit/5672626beec5fe0f295e4446dc085fcef398e702)
 
