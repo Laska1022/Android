@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ locale: 'ru-RU' });
@@ -41,7 +42,7 @@ test('Russian device language, campaign briefings, guide and language choice wor
 
   await page.getByRole('button', { name: 'Справочник' }).click();
   await expect(page.getByRole('dialog', { name: 'Справочник отряда' })).toBeVisible();
-  await expect(page.locator('.guide-grid > div')).toHaveCount(5);
+  await expect(page.locator('.guide-grid > div')).toHaveCount(8);
   await expect(page.locator('.keyboard-guide')).toContainText('У/E');
   await page.getByRole('button', { name: 'Пришельцы', exact: true }).click();
   await page.getByLabel('Вид', { exact: true }).selectOption('spitter');
@@ -107,6 +108,7 @@ test('switching during combat keeps the defenders, loadout, warnings and collect
   if (isMobile) await page.setViewportSize({ width: 775, height: 364 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Вывести отряд' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Линия 3, столбец 2, свободно', exact: true }).click();
   await expect(
     page.getByRole('button', { name: /Линия 3, столбец 2, Импульс, прочность 180/ }),
@@ -177,6 +179,7 @@ test('a Russian campaign victory shows its rating and advances to the translated
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.goto('/');
   await page.getByRole('button', { name: 'Вывести отряд' }).click();
+  await chooseSquad(page);
   const lanes = [3, 2, 4, 1, 5];
   await page.getByRole('button', { name: 'Линия 3, столбец 2, свободно' }).click();
   await page.locator('#speed-button').click();
@@ -201,7 +204,14 @@ test('a Russian campaign victory shows its rating and advances to the translated
   await deviceLanguages(page, ['en-US']);
   await expect(page.getByRole('dialog', { name: 'The line holds.' })).toBeVisible();
   await deviceLanguages(page, ['ru-RU']);
-  await page.getByRole('button', { name: /Перейти в следующий сектор/ }).click();
+  const next = page.getByRole('button', { name: /Перейти в следующий сектор/ });
+  await next.click();
+  await expect(page.locator('.draft-count')).toHaveText('Выбрано 0 из 5');
+  await page.keyboard.press('Escape');
+  await expect(victory).toBeVisible();
+  await next.click();
+  await chooseSquad(page, ['arc', 'fuse', 'spark', 'bastion', 'mender']);
+  await expect(page.locator('[data-bot="arc"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#battlefield')).toHaveAccessibleName(
     'Поле боя «Пыль и эхо», пять линий обороны',
   );

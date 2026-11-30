@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test } from '@playwright/test';
 
 test('muting an older tab preserves another tab’s saved victory and loadout', async ({
@@ -103,6 +104,7 @@ test('deploy, recycle, pause, resume, and fight without browser errors', async (
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await expect(page.locator('#energy')).toHaveText('400');
   await expect(page.locator('#tactical-status')).toContainText('Place Pulse in lane 3');
   await expect(page.getByRole('button', { name: 'Send wave', exact: true })).toBeEnabled();
@@ -148,6 +150,7 @@ test('campaign difficulty persists, and Survival deploys with Veteran rules', as
   await expect(page.locator('#tactical-status')).toContainText('Veteran campaign');
   await expect(page.locator('#energy')).toHaveText('325');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await expect(page.getByRole('button', { name: /Send wave · \d+s/ })).toBeEnabled();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await difficulty.selectOption('cadet');
@@ -156,6 +159,7 @@ test('campaign difficulty persists, and Survival deploys with Veteran rules', as
   await page.getByRole('button', { name: 'Pause game', exact: true }).click();
   await page.getByRole('button', { name: 'Return to command' }).click();
   await page.getByRole('button', { name: /Survival mode/ }).click();
+  await chooseSquad(page);
   await expect(page.locator('#wave-label')).toHaveText('SURVIVAL MODE');
   await expect(page.getByRole('button', { name: /Send wave · \d+s/ })).toBeEnabled();
 });
@@ -188,6 +192,7 @@ test('guide, settings, preferences, and offline launch', async ({ page, context 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Deploy squad' })).toBeVisible();
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Lane 1, column 1, empty', exact: true }).click();
   await expect(page.getByRole('button', { name: /Lane 1, column 1, Pulse/ })).toBeVisible();
 });
@@ -196,6 +201,7 @@ test('keyboard deployment and modal focus containment', async ({ page, isMobile 
   test.skip(isMobile, 'Keyboard interaction is covered on desktop.');
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /Lane 1, column 2, Pulse/ })).toBeVisible();
@@ -216,6 +222,7 @@ test('arrow keys stop on each lane boundary and Enter deploys in the focused cor
   test.skip(isMobile, 'Desktop Chromium drives physical keyboard input.');
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   const cell = (row: number, col: number) =>
     page.locator(`.cell[data-row="${row}"][data-col="${col}"]`);
   await cell(0, 4).focus();

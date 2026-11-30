@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 import { SECTORS } from '../../src/game/engine';
 
@@ -18,6 +19,7 @@ async function deploy(page: Page, sector: number) {
   await expect(page.locator('#mission-location')).toHaveText(SECTORS[sector].location);
   await expect(page.locator('#mission-brief')).toHaveText(SECTORS[sector].description);
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await expect(page.locator('#battlefield')).toBeVisible();
   const mission = await page.locator('#mission-label').innerText();
   await expect(page.locator('#battlefield')).toHaveAccessibleName(new RegExp(mission, 'i'));

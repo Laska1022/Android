@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 
 const settings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true });
@@ -57,6 +58,7 @@ test('expanded lanes are the default and both the classic layout and independent
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   const grid = page.locator('#battle-grid');
   const initial = (await grid.boundingBox())!;
   const lastCell = page.getByRole('button', { name: 'Lane 5, column 9, empty', exact: true });
@@ -91,6 +93,7 @@ test('expanded lanes are the default and both the classic layout and independent
   await fieldSkin.selectOption('turf');
   await done(page).click();
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await expect.poll(async () => difference(await tileSample(page), standard)).toBeGreaterThan(12);
   await settings(page).click();
   await fieldSkin.selectOption('standard');
@@ -106,6 +109,7 @@ test('tapping an energy drop collects once with placement, recycling or strike s
   if (isMobile) await page.setViewportSize({ width: 775, height: 364 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Send wave', exact: true }).click();
   await page.locator('#speed-button').click();
   const drop = page.locator('.energy-target').first();
@@ -156,6 +160,7 @@ test('classic phone controls collect a drop above a tile and the next ordinary t
   await page.getByLabel('Battle layout').selectOption('classic');
   await done(page).click();
   await page.getByRole('button', { name: 'Deploy squad' }).tap();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Send wave', exact: true }).tap();
   await page.locator('#speed-button').tap();
   await expect(page.locator('.energy-target')).toBeVisible({ timeout: 9000 });
@@ -177,6 +182,7 @@ test('individual keyboard pickup, Collect and E preserve tile placement and awar
   test.skip(isMobile, 'The keyboard scenario runs on desktop.');
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Send wave', exact: true }).click();
   await page.locator('#speed-button').click();
   const drops = page.locator('.energy-target');
@@ -211,6 +217,7 @@ test.describe('field material loading', () => {
     });
     await page.goto('/');
     await page.getByRole('button', { name: 'Deploy squad' }).click();
+    await chooseSquad(page);
     try {
       const pending = page.waitForRequest('**/copper-foundry-*.webp');
       await settings(page).click();
@@ -245,6 +252,7 @@ test.describe('field material loading', () => {
     });
     await page.reload();
     await page.getByRole('button', { name: 'Deploy squad' }).click();
+    await chooseSquad(page);
     await expect.poll(() => failed).toBeGreaterThan(0);
     const tile = page.getByRole('button', { name: 'Lane 1, column 9, empty', exact: true });
     await tile.click();
@@ -260,6 +268,7 @@ test('expanded lanes keep the loadout and battle actions on screen on short phon
   test.skip(!isMobile, 'This exercises mobile viewport changes during a battle.');
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).tap();
+  await chooseSquad(page);
   for (const [width, height] of [
     [320, 568],
     [340, 568],
@@ -296,6 +305,7 @@ test('the horizontal robot bank leaves all five lanes playable to their corners'
   await page.setViewportSize({ width: sizes[0][0], height: sizes[0][1] });
   await page.goto('/');
   await page.locator('#start-button').click();
+  await chooseSquad(page);
   await page.locator('[data-bot="spark"]').click();
   let deployed = 0;
   for (const [width, height] of sizes) {

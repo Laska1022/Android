@@ -1,6 +1,13 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 
 const artwork = [
+  ...['arc', 'fuse', 'mender'].flatMap((kind) => [kind, 'foundry-' + kind, 'cobalt-' + kind]),
+  ...['vaulter', 'shellback', 'broodpod'].flatMap((kind) => [
+    kind,
+    'riftborn-' + kind,
+    'ember-' + kind,
+  ]),
   'bastion',
   'brute',
   'command',
@@ -45,7 +52,7 @@ const artwork = [
   'the-hollow',
 ];
 
-test('command, five sector scenes and ten unit illustrations decode after an offline reload', async ({
+test('command, five sector scenes and sixteen unit illustrations decode after an offline reload', async ({
   page,
   context,
 }) => {
@@ -91,6 +98,7 @@ test('command, five sector scenes and ten unit illustrations decode after an off
     ).toBe(true);
   }
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await expect(page.locator('#battlefield')).toBeVisible();
 });
 
@@ -136,6 +144,7 @@ test('phone touch controls stay reachable through rotation, and landscape suppor
   await expect(motion).toBeChecked();
   await page.getByRole('button', { name: 'Back to the outpost' }).tap();
   await page.getByRole('button', { name: 'Deploy squad' }).tap();
+  await chooseSquad(page);
   await checkMissionControls(page);
   await page.getByRole('button', { name: /Select Pulse,/ }).tap();
   await page.getByRole('button', { name: 'Lane 3, column 2, empty', exact: true }).tap();
@@ -159,5 +168,6 @@ test('phone touch controls stay reachable through rotation, and landscape suppor
   await page.getByRole('button', { name: /Sector 2: Dust & echoes/ }).tap();
   await expect(page.locator('#sector-label')).toHaveText('SECTOR 02');
   await page.getByRole('button', { name: /Survival mode/ }).tap();
+  await chooseSquad(page);
   await expect(page.locator('#wave-label')).toHaveText('SURVIVAL MODE');
 });

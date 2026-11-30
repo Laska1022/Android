@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 · November 30, 2026
+
+- Preview the invading species and pick five of eight robots before each campaign sector, retry or Survival run. The card bank follows pick order, including keyboard shortcuts 1–5. During waves, each model recharges independently after placement. [Squad picker](docs/screenshots/mission-squad.webp)
+- Arc chains lightning through shields and into a nearby second alien. Fuse arms in three seconds and detonates once. Mender repairs the most damaged robot directly beside it.
+- Vaulter jumps the first defender, Shellback carries a shield and Broodpod releases two fast hatchlings on defeat. Inspect them in the bilingual field guide or tap their portraits while drafting. The new units ship with all faction finishes and offline artwork.
+
 ## 1.8.0 · November 28, 2026
 
 - **Field guide → Aliens** shows five species in the equipped skin, with base health, attack behavior and a defense tip in English and Russian. Walk and Attack play two cycles of the actual combat animation. The guide pauses a live battle and works offline. [Russian portrait view](docs/screenshots/alien-guide-portrait.webp) · [English landscape view](docs/screenshots/alien-guide-landscape.webp)

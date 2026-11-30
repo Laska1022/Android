@@ -21,6 +21,16 @@ type Ctx = CanvasRenderingContext2D;
 type UnitKind = BotKind | EnemyKind;
 const sprites = new Map<string, HTMLImageElement>();
 const lightTextures = new Map<string, HTMLCanvasElement>();
+const alienSizes: Record<EnemyKind, number> = {
+  scout: 70,
+  runner: 65,
+  brute: 80,
+  spitter: 70,
+  overlord: 99,
+  vaulter: 74,
+  shellback: 82,
+  broodpod: 75,
+};
 
 // Campaign order follows SECTORS. The deck lights tie each playable grid to its skyline.
 const sectorScenes = [
@@ -221,7 +231,8 @@ function drawBot(
   const lift = kind === 'frost' ? 4 + (motion ? Math.sin(clock * 3.1) * 2.4 : 0) : 0;
   if (kind === 'frost') glow(c, x, feet - 1, size * 0.4, 6, '#66d9ec72');
   const flash = motion && bot ? bot.flash : 0;
-  const sinceShot = bot && BOTS[kind].damage ? BOTS[kind].rate - bot.timer : Infinity;
+  const barrelWeapon = kind === 'pulse' || kind === 'frost' || kind === 'nova';
+  const sinceShot = bot && barrelWeapon ? BOTS[kind].rate - bot.timer : Infinity;
   const recovery = kind === 'nova' ? 0.34 : 0.2;
   const kick = motion ? Math.max(0, 1 - sinceShot / recovery) ** 2 : 0;
   const brace = kind === 'bastion' ? Math.min(1, flash * 5.6) : 0;
@@ -243,6 +254,20 @@ function drawBot(
       glow(c, x, y - size * 0.21, size * 0.34, size * 0.2, '#ffc464a6');
       c.globalAlpha = 1;
     }
+  }
+  if (kind === 'fuse' && bot) {
+    const armed = bot.timer <= 0;
+    const lampY = feet - size * 0.5;
+    const charge = 1 - Math.min(1, Math.max(0, bot.timer / BOTS.fuse.rate));
+    ellipse(c, x, lampY, 11, 5, armed ? '#ffce73' : '#503c32');
+    if (charge > 0) {
+      c.beginPath();
+      c.ellipse(x, lampY, 12, 6, 0, -Math.PI / 2, -Math.PI / 2 + charge * 2 * Math.PI);
+      c.strokeStyle = '#fff1c6';
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    if (armed && motion) glow(c, x, lampY, 18, 10, '#ff9d468c');
   }
   if (flash > 0) {
     const strength = Math.min(1, flash * 5.6);
@@ -287,13 +312,21 @@ function drawAlien(
   size: number,
   motion: boolean,
   holding: boolean,
+  lift: number,
 ) {
   const kind = enemy.kind;
   const feet = y + size * 0.35;
-  glow(c, x, feet - 1, size * 0.55, size * 0.13, '#010810ce');
+  glow(c, x, feet + lift - 1, size * 0.55 - lift * 0.16, size * 0.13, '#010810ce');
   if (enemy.slow > 0) {
     glow(c, x, feet - 2, size * 0.56, 8, '#89e2ffb2');
     line(c, x - size * 0.38, feet, x + size * 0.38, feet, '#a9ecff', 1.7);
+  }
+  if (enemy.shield > 0) {
+    c.beginPath();
+    c.ellipse(x, y, size * 0.62, size * 0.46, 0, Math.PI * 0.62, Math.PI * 1.52);
+    c.strokeStyle = '#8ff6ecd9';
+    c.lineWidth = 3;
+    c.stroke();
   }
   if (!motion) {
     unit(c, image, kind, x, feet, size * 1.16, size * 0.99);
@@ -343,6 +376,38 @@ function projectile(c: Ctx, shot: Shot) {
     ellipse(c, x, y, 5, 4, color);
     ellipse(c, x + dir, y - 1, 2.5, 2, '#f9ffe3');
   }
+}
+
+function abilityLink(c: Ctx, link: Game['links'][number], reducedMotion: boolean) {
+  const x1 = BOARD.x + link.fromX * BOARD.cw;
+  const y1 = BOARD.y + (link.fromRow + 0.5) * BOARD.ch;
+  const x2 = BOARD.x + link.toX * BOARD.cw;
+  const y2 = BOARD.y + (link.toRow + 0.5) * BOARD.ch;
+  c.save();
+  c.globalAlpha = Math.min(1, Math.max(0, link.life * 10));
+  c.strokeStyle = BOTS[link.kind].color;
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(x1, y1);
+  if (link.kind === 'arc' && !reducedMotion) {
+    const dx = x2 - x1,
+      dy = y2 - y1;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    for (let bend = 1; bend < 4; bend++) {
+      const offset = bend % 2 === 0 ? -5 : 5;
+      c.lineTo(
+        x1 + (dx * bend) / 4 - (dy / length) * offset,
+        y1 + (dy * bend) / 4 + (dx / length) * offset,
+      );
+    }
+  }
+  c.lineTo(x2, y2);
+  c.stroke();
+  if (link.kind === 'mender') {
+    line(c, x2 - 5, y2, x2 + 5, y2, '#eefff0', 3);
+    line(c, x2, y2 - 5, x2, y2 + 5, '#eefff0', 3);
+  }
+  c.restore();
 }
 
 // A single soil texture runs through the beds. Lane cuts and planting marks
@@ -452,7 +517,17 @@ export class Renderer {
   private motionReduced = false;
   private battleStarted = false;
   private strideSheet?: HTMLImageElement;
-  private steps = new WeakMap<Enemy, { time: number; x: number; holding: boolean }>();
+  private steps = new WeakMap<
+    Enemy,
+    {
+      time: number;
+      x: number;
+      holding: boolean;
+      vaulted: boolean;
+      takeoffX: number;
+      takeoffTime: number;
+    }
+  >();
   private portraits = {} as Record<UnitKind, HTMLImageElement>;
   private standard = {} as Record<UnitKind, HTMLImageElement>;
 
@@ -533,18 +608,29 @@ export class Renderer {
   // The simulation advances every mobile alien, including slowed ones. A fixed x
   // across two distinct simulation times means it is engaging a blocker. Repeated
   // paints of a paused frame keep the last pose without duplicating targeting rules.
-  private isHolding(enemy: Enemy, time: number) {
-    const last = this.steps.get(enemy);
+  private trackStep(enemy: Enemy, time: number) {
+    let last = this.steps.get(enemy);
     if (!last) {
-      this.steps.set(enemy, { time, x: enemy.x, holding: false });
-      return false;
-    }
-    if (last.time !== time) {
+      last = {
+        time,
+        x: enemy.x,
+        holding: false,
+        vaulted: enemy.vaulted,
+        takeoffX: enemy.x,
+        takeoffTime: -Infinity,
+      };
+      this.steps.set(enemy, last);
+    } else if (last.time !== time) {
+      if (enemy.vaulted && !last.vaulted) {
+        last.takeoffTime = time;
+        last.takeoffX = last.x;
+        last.vaulted = true;
+      }
       last.holding = last.x === enemy.x;
       last.x = enemy.x;
       last.time = time;
     }
-    return last.holding;
+    return last;
   }
 
   private portrait(kind: UnitKind) {
@@ -706,7 +792,10 @@ export class Renderer {
         const color =
           this.selection === 'recycle'
             ? '#ff9378'
-            : empty && game.energy >= BOTS[this.selection].cost
+            : empty &&
+                game.squad.includes(this.selection) &&
+                game.cardCooldown(this.selection) === 0 &&
+                game.energy >= BOTS[this.selection].cost
               ? '#bcf78a'
               : '#ff8181';
         panel(c, x + 2, y + 2, 96, 78, 4, color + '20', color);
@@ -757,15 +846,12 @@ export class Renderer {
       }
       for (const enemy of game.enemies) {
         if (enemy.row !== row) continue;
-        const x = (BOARD.x + enemy.x * BOARD.cw) * unitX;
-        const size =
-          enemy.kind === 'overlord'
-            ? 99
-            : enemy.kind === 'brute'
-              ? 80
-              : enemy.kind === 'runner'
-                ? 65
-                : 70;
+        const step = this.trackStep(enemy, game.time);
+        const vault = this.reducedMotion ? 1 : Math.min(1, (game.time - step.takeoffTime) / 0.35);
+        const airX = enemy.x + (step.takeoffX - enemy.x) * (1 - vault);
+        const x = (BOARD.x + airX * BOARD.cw) * unitX;
+        const lift = vault < 1 ? 42 * Math.sin(vault * Math.PI) : 0;
+        const size = enemy.broodling ? 45 : alienSizes[enemy.kind];
         drawAlien(
           c,
           this.portrait(enemy.kind),
@@ -773,16 +859,18 @@ export class Renderer {
           alienFrames[this.aliens].cells,
           enemy,
           x,
-          y,
+          y - lift,
           size,
           !this.reducedMotion,
-          this.isHolding(enemy, game.time),
+          step.holding,
+          lift,
         );
         if (enemy.hp < enemy.maxHp || enemy.kind === 'overlord')
-          this.health(x, y - size * 0.66, enemy.hp / enemy.maxHp, '#f0a3d4');
+          this.health(x, y - lift - size * 0.66, enemy.hp / enemy.maxHp, '#f0a3d4');
       }
     }
     c.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    for (const link of game.links) abilityLink(c, link, this.reducedMotion);
     for (const shot of game.shots) projectile(c, shot);
     for (const sweep of game.sweeps) {
       const x = BOARD.x + sweep.x * BOARD.cw;

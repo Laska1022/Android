@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test } from '@playwright/test';
 
 test('skin choices update independently and survive an offline launch', async ({
@@ -37,6 +38,7 @@ test('first lane cue survives setup, fast launch and pausing; Survival hides the
 }) => {
   await page.goto('/');
   await page.locator('#start-button').click();
+  await chooseSquad(page);
   const warning = page.locator('.incoming-lane-label');
   await expect(warning).toHaveText('Incoming · Lane 3 · Scout');
   await page.getByRole('button', { name: 'Lane 3, column 9, empty', exact: true }).click();
@@ -48,5 +50,6 @@ test('first lane cue survives setup, fast launch and pausing; Survival hides the
   await page.locator('#quit-button').click();
   await expect(warning).toBeEmpty();
   await page.locator('#endless-button').click();
+  await chooseSquad(page);
   await expect(warning).toHaveText(/^Incoming · Lane [1-5]$/);
 });

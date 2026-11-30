@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 
 // Android delegates to the game only when its cancelable Back event is handled.
@@ -28,6 +29,7 @@ test('Back pauses and resumes Cadet preparation and returns from mission Setting
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Lane 3, column 2, empty' }).click();
   const firstRobot = page.getByRole('button', { name: /Lane 3, column 2, Pulse/ });
   await expect(firstRobot).toBeVisible();
@@ -58,6 +60,7 @@ test('holding Escape performs a single navigation action until key release', asy
   test.skip(isMobile, 'Physical keyboard repeat is exercised in desktop Chromium.');
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   const pause = page.getByRole('dialog', { name: 'Mission paused' });
   await page.keyboard.down('Escape');
   await expect(pause).toBeVisible();
@@ -84,12 +87,18 @@ test('Back returns from a finished mission to command', async ({ page, isMobile 
   await page.goto('/');
   await page.getByRole('button', { name: /Sector 5: Last light/ }).click();
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Toggle double speed' }).click();
   await page.getByRole('button', { name: /Send wave/ }).click();
 
   // Leave the core undefended and advance the real simulation through its loss path.
   const loss = page.getByRole('dialog', { name: 'Core lost.' });
   for (let i = 0; i < 18 && !(await loss.isVisible()); i++) await page.clock.runFor(10_000);
+  await expect(loss).toBeVisible();
+  await page.locator('#retry-button').click();
+  await expect(page.locator('.draft-count')).toHaveText('0 of 5 selected');
+  await expect(page.locator('#launch-mission')).toBeDisabled();
+  expect(await sendBack(page)).toBe(true);
   await expect(loss).toBeVisible();
   expect(await sendBack(page)).toBe(true);
   await expect(loss).toBeHidden();

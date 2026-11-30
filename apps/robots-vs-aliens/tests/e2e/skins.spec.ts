@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 import gaits from '../../src/game/gaits.json' with { type: 'json' };
 import layouts from '../../src/assets/motion/poses.json' with { type: 'json' };
@@ -48,7 +49,12 @@ test('both factions can be equipped independently on a first offline visit and s
   const cards = await page
     .locator('.bot-card img')
     .evaluateAll((elements) => elements.map((element) => (element as HTMLImageElement).src));
-  expect(portraits).toEqual(cards);
+  expect(portraits.slice(0, cards.length)).toEqual(cards);
+  expect(
+    portraits
+      .slice(cards.length)
+      .map((url) => new URL(url).pathname.split('/').pop()!.split('-').slice(0, 2).join('-')),
+  ).toEqual(['foundry-arc', 'foundry-fuse', 'foundry-mender']);
   expect(
     cards.map((url) => new URL(url).pathname.split('/').pop()!.split('-').slice(0, 2).join('-')),
   ).toEqual(['foundry-pulse', 'foundry-spark', 'foundry-frost', 'foundry-nova', 'foundry-bastion']);
@@ -80,7 +86,16 @@ test('both factions can be equipped independently on a first offline visit and s
           const canvas = document.createElement('canvas');
           const c = canvas.getContext('2d', { willReadFrequently: true })!;
           // A 775 × 364 landscape phone displays the battlefield at 583 × 241 CSS pixels.
-          const sizes = { scout: 70, runner: 65, brute: 80, spitter: 70, overlord: 99 };
+          const sizes = {
+            scout: 70,
+            runner: 65,
+            brute: 80,
+            spitter: 70,
+            overlord: 99,
+            vaulter: 74,
+            shellback: 82,
+            broodpod: 75,
+          };
           for (const [kind, { row }] of Object.entries(species)) {
             const scale = sizes[kind as keyof typeof sizes] / rig.referenceSize;
             const w = (canvas.width = Math.round((width * scale * 583) / 1200));
@@ -138,8 +153,8 @@ test('both factions can be equipped independently on a first offline visit and s
     },
     { rig: gaits, layouts },
   );
-  expect(decoded.count).toBe(13);
-  expect(decoded.silhouettes).toHaveLength(30);
+  expect(decoded.count).toBe(19);
+  expect(decoded.silhouettes).toHaveLength(48);
   for (const pose of decoded.silhouettes) {
     expect(pose.body, pose.label).toBeGreaterThan(10);
     expect(pose.legs, pose.label).toBeGreaterThan(30);
@@ -207,6 +222,7 @@ test('a Scout keeps attacking in place at both speeds and walks again when its b
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: /Bastion.*75/ }).click();
   const tile = page.locator('.cell[data-row="2"][data-col="8"]');
   await tile.click();
@@ -259,6 +275,7 @@ test('combat uses the equipped art for placement, recoil and strides, and respec
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   const cell = page.getByRole('button', { name: 'Lane 3, column 2, empty', exact: true });
   await cell.focus();
   const seen = (label: string) => page.evaluate((value) => window.skinDraws.art.has(value), label);
@@ -311,6 +328,7 @@ test.describe('atlas fallback', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     await page.getByRole('button', { name: 'Deploy squad' }).click();
+    await chooseSquad(page);
     await expect(page.locator('.incoming-lane-label')).toHaveText('Incoming · Lane 3 · Scout');
     await page.getByRole('button', { name: 'Send wave', exact: true }).click();
     await expect

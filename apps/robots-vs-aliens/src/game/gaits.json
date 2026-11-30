@@ -9,6 +9,9 @@
     "runner": { "row": 1, "strideCells": 0.21 },
     "brute": { "row": 2, "strideCells": 0.18 },
     "spitter": { "row": 3, "strideCells": 0.16 },
-    "overlord": { "row": 4, "strideCells": 0.17 }
+    "overlord": { "row": 4, "strideCells": 0.17 },
+    "vaulter": { "row": 5, "strideCells": 0.24 },
+    "shellback": { "row": 6, "strideCells": 0.17 },
+    "broodpod": { "row": 7, "strideCells": 0.16 }
   }
 }

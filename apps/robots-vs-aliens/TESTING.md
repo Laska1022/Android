@@ -67,6 +67,12 @@ Android UI frame statistics, WebView animation callbacks and simulated game time
 
 ## Validation record
 
+### November 30, 2026 · 1.9.0, Android code 12
+
+The full web check passed 44 unit tests, strict TypeScript, the production build and 66 desktop/mobile Chromium scenarios. Playwright skipped ten scenarios on the platforms their test definitions exclude. The squad tests cover five unique picks, clearing a draft, fixed deployment order, keyboard shortcuts, model-specific recharge and pause. Seeded simulations exercise shield penetration, chain targeting, mine arming and blast radius, repair range, vaulting, hatchlings and the advertised species in every sector and Survival. Three starting-budget Cadet runs clear First Contact at full integrity. The browser tests exercise restart, retry, next-sector and offline Survival drafts in English and Russian. [Squad picker](docs/screenshots/mission-squad.webp) · [Specialist combat](docs/screenshots/mission-specialists.webp)
+
+The local Android build passed Capacitor sync, `assembleDebug` and `lintDebug`. Lint reported four warnings and zero errors. The v2-signed local APK declared `com.laska.robotvsaliens`, version 1.9.0, code 12. All 94 production files, including 60 WebPs, matched the bundled assets byte for byte. ADB listed no connected phone. [Phone follow-up](HANDOFF.md#current-state)
+
 ### November 28, 2026 · 1.8.0, Android code 11
 
 At `9cfaece`, the full `npm run check` passed 36 unit tests, strict TypeScript, the production build and 62 desktop/mobile Chromium scenarios. Ten platform-specific cases were skipped on the opposite input platform.

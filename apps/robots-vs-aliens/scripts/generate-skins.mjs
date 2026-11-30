@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test';
 const finishes = [
   {
     name: 'cobalt',
-    units: ['pulse', 'spark', 'frost', 'nova', 'bastion'],
+    units: ['pulse', 'spark', 'frost', 'nova', 'bastion', 'arc', 'fuse', 'mender'],
     ramp: [
       [0, 3, 7, 13],
       [46, 10, 22, 40],
@@ -19,7 +19,7 @@ const finishes = [
   },
   {
     name: 'ember',
-    units: ['scout', 'runner', 'brute', 'spitter', 'overlord'],
+    units: ['scout', 'runner', 'brute', 'spitter', 'overlord', 'vaulter', 'shellback', 'broodpod'],
     ramp: [
       [0, 10, 4, 13],
       [50, 61, 31, 38],
@@ -38,8 +38,10 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage();
   await mkdir('src/assets/skins', { recursive: true });
+  const requested = process.argv.slice(2);
   for (const { name, units, ramp } of finishes) {
     for (const kind of units) {
+      if (requested.length && !requested.includes(kind)) continue;
       const original = await readFile(`src/assets/units/${kind}.webp`);
       const result = await page.evaluate(
         async ({ data, ramp, name }) => {

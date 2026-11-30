@@ -8,7 +8,7 @@ The game bundles original artwork made for Robots vs Aliens with the built-in Op
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `command.webp`            | The title screen places live menu controls over the dark left side. The ivory walker occupies the right side.                                                    | 1440 × 810, WebP quality 85                                                                                       |
 | `perimeter.webp`          | The renderer paints the landscape behind the 9 × 5 defense platform and caches them together. Lane numbers, tiles and targets use game coordinates.              | 1200 × 600, WebP quality 85                                                                                       |
-| `units/*.webp`            | Five robot classes and five enemy types share a consistent perspective. Robot cards, field guide portraits and placement previews use the same images as combat. | Ten transparent images, each with a longest edge of 224 px or less, WebP quality 89. The complete set is 311 KiB. |
+| `units/*.webp`            | Eight robots and eight alien species. Squad cards, the field guide and placement previews share the portraits used in combat. | Sixteen transparent WebPs at quality 89, each at most 224 px on its longest edge. The standard portraits total 447,262 bytes. |
 
 The master unit sheet measured 1983 × 793 pixels. Its top row contained Pulse, Spark, Frost, Nova and Bastion from left to right. Its bottom row contained Scout, Runner, Brute, Spitter and Overlord in the same order as the game definitions. Each unit was cropped to its silhouette with a small margin, reduced with Lanczos resampling and saved with its alpha channel. Right-facing robots and left-facing aliens communicate the direction of attack.
 
@@ -17,6 +17,12 @@ The Canvas renderer draws lighting, recoil, hit flashes, shadows, projectiles, p
 Vite resolves these local images into the production build. The service worker precaches the emitted files for subsequent offline browser sessions. Capacitor packages the same build inside the Android app, so the first native launch can display art offline. The game never calls an image generator during play.
 
 ## Image generation prompts
+
+### Mission specialists in 1.9.0
+
+Two original transparent 1536 × 1024 sheets were generated for the game with OpenAI ImageGen. Each used three columns and two rows of separate, side-facing subjects, with broad silhouettes, upper-left light and a slightly elevated camera. The robots face right. Arc carries twin copper resonators, Fuse sits low around an amber pressure plate, and Mender reaches with a repair torch and split pincer. The left-facing aliens have anatomical landmarks visible at battlefield size. Vaulter has folded spring legs, Shellback has a raised dome of overlapping plates, and Broodpod carries three translucent eggs.
+
+The first sheet uses pale factory alloy and violet native chitin. The second supplies separately illustrated Foundry machines in worn ivory, copper and vermilion and Riftborn aliens in obsidian, coral and pale bone. The twelve portraits were cropped around each silhouette, resampled with Lanczos and encoded as transparent WebPs at quality 89. Cobalt and Ember use the existing palette baker, which accepts unit keys to regenerate a subset. The eighteen new portraits across finishes occupy 411,076 bytes. [Palette baker](../scripts/generate-skins.mjs)
 
 ### Campaign landscapes added in 1.3.0
 
@@ -82,15 +88,15 @@ Each silhouette was bounded at alpha above 13/255, padded by four source pixels,
 
 Each species has 24 walking poses and 24 attack poses for each of the three finishes. All frames derive from the existing illustrated portraits. Two hand-authored sets of joint positions fit the Native and Riftborn silhouettes. Ember shares Native anatomy. The offline exporter bends each leg at its knee, holds or lifts the toe, and articulates the chest, jaw, crest and tail. The Spitter also expands its throat before releasing acid. [Anatomy and keyframes](../scripts/alien-rigs.mjs)
 
-Run `node scripts/generate-strides.mjs` with Playwright Chromium installed. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a system browser. The exporter bakes around the foot anchor (79, 118) in a 158 × 144 work area at reference size 88. It trims transparent margins, leaves a pixel gutter and packs the poses into a transparent WebP at quality 84. Commit all three sheets together with the generated frame coordinates. The frame index lists Scout, Runner, Brute, Spitter and Overlord in order, with walk then attack within each species. Each entry contains the source rectangle and the signed offset from the ground anchor. [Exporter](../scripts/generate-strides.mjs) · [Frame coordinates](../src/assets/motion/poses.json) · [Stride lengths](../src/game/gaits.json)
+Run `node scripts/generate-strides.mjs` with Playwright Chromium installed. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a system browser. The exporter bakes around the foot anchor (79, 118) in a 158 × 144 work area at reference size 88. It trims transparent margins, leaves a pixel gutter and packs the poses into a transparent WebP at quality 84. Commit all three sheets together with the generated frame coordinates. Each sheet has 384 frames, arranged by species in the order Scout, Runner, Brute, Spitter, Overlord, Vaulter, Shellback and Broodpod. Each species has a walking clip followed by an attack clip. Each entry contains the source rectangle and the signed offset from the ground anchor. Broodlings use the equipped Scout animation at a smaller size. [Exporter](../scripts/generate-strides.mjs) · [Frame coordinates](../src/assets/motion/poses.json) · [Stride lengths](../src/game/gaits.json)
 
 | Sheet | Dimensions | Compressed bytes | Decoded RGBA |
 | --- | ---: | ---: | ---: |
-| `standard-stride.webp` | 1536 × 1504 | 1,676,608 | 8.81 MiB |
-| `ember-stride.webp` | 1536 × 1504 | 1,622,924 | 8.81 MiB |
-| `riftborn-stride.webp` | 1536 × 1237 | 995,880 | 7.25 MiB |
+| `standard-stride.webp` | 1536 × 2396 | 2,418,342 | 14.04 MiB |
+| `ember-stride.webp` | 1536 × 2396 | 2,380,702 | 14.04 MiB |
+| `riftborn-stride.webp` | 1536 × 2141 | 1,726,208 | 12.54 MiB |
 
-The three sheets total 4,295,412 bytes, an increase of 2,559,158 bytes over 1.5.0. Combat references the equipped brood’s sheet and draws one cropped frame per alien. The comparison clip uses the game renderer and advances real battles at 60 simulation steps per second. The left column follows unopposed aliens and the right places a Bastion in each alien’s attack range. [Animated comparison](screenshots/alien-motion.webp)
+The three sheets total 6,525,252 bytes, an increase of 2,229,840 bytes over the five-species sheets in 1.8.0. Combat references the equipped brood’s sheet and draws one cropped frame per alien. The earlier comparison clip uses the game renderer and advances real battles at 60 simulation steps per second. The left column follows unopposed aliens and the right places a Bastion in each alien’s attack range. [Animated comparison](screenshots/alien-motion.webp)
 
 ## Outpost turf in 1.7.0
 

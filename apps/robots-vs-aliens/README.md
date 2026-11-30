@@ -7,11 +7,11 @@ An original sci-fi lane-defense game. Build a squad of robots, manage energy, an
 ## What's playable
 
 - Play in English or Russian. The game follows the device language on first launch. Choose **Settings → Language → Русский** or **Настройки → Язык → English** to switch, including during a mission. Both languages work offline.
-- Five robot classes: **Pulse** blaster, **Spark** generator, **Frost** disruptor, **Nova** artillery, and **Bastion** defender.
-- Five campaign sectors, escalating waves, five enemy types, final-wave Overlords, and endless survival.
+- Draft five of eight robots for each mission. Pulse, Spark, Frost, Nova and Bastion cover firepower, energy, control and defense. Arc chains lightning past shields, Fuse arms a single-use mine and Mender repairs neighboring robots. [Squad picker](docs/screenshots/mission-squad.webp)
+- Five campaign sectors and endless Survival feature eight alien species. Scout the incoming lineup before choosing your five cards.
 - Each sector has its own battlefield, from the Greenline perimeter and Badlands to the Crystal Basin, Relay Nine and the Nest. Selecting an unlocked sector reveals its location and briefing.
-- Choose robot and alien skins independently in Settings. All five aliens have full-body walking and attack animations in each brood, including ranged attacks against defenders. The art is bundled for offline play. [See the aliens in motion](docs/screenshots/alien-motion.webp)
-- Open **Field guide → Aliens** to inspect the Scout, Runner, Brute, Spitter or Overlord in your equipped skin. Select **Walk** or **Attack** to preview its movement and read how to defend its lane. The guide pauses a live mission and works offline. [Phone guide in Russian](docs/screenshots/alien-guide-portrait.webp) · [Landscape guide](docs/screenshots/alien-guide-landscape.webp)
+- Choose robot and alien skins independently in Settings. All eight aliens have full-body walking and attack animations in each brood, including ranged attacks against defenders. The art is bundled for offline play. [See the aliens in motion](docs/screenshots/alien-motion.webp)
+- Open **Field guide → Aliens** to inspect any of the eight species in your equipped skin, including Vaulter, Shellback and Broodpod. Select **Walk** or **Attack** to preview its movement and read how to defend its lane. The guide pauses a live mission and works offline. [Phone guide in Russian](docs/screenshots/alien-guide-portrait.webp) · [Landscape guide](docs/screenshots/alien-guide-landscape.webp)
 - Expanded lanes fills the mission screen with five defense lanes. Choose a robot from the card bank above the field and tap any of the nine columns. New games begin on Outpost turf. Settings → Battlefield skin also offers Sector alloy, Copper foundry and Polar relay. Settings → Battle layout restores Classic console. [Landscape battle](docs/screenshots/wide-arena-landscape.webp) · [Portrait battle](docs/screenshots/wide-arena-portrait.webp)
 - Energy pickups, health-based recycling, lane-wide orbital strikes, pause, and double speed.
 - Procedural sci-fi sound effects, reduced-motion settings, keyboard navigation, and touch controls.
@@ -43,15 +43,15 @@ Serve `dist/` over HTTPS for installation on phones. The service worker also wor
 
 ## How to play
 
-1. Select an unlocked sector, read its briefing and choose **Deploy squad**. The default **Cadet** campaign lets you set up before the first attack in First Contact. Press **Send wave** when ready. For the original challenge, choose **Veteran** in Settings. Survival always uses Veteran rules.
-2. Select a robot card, then an empty tile. Aliens enter from the right; defend the core on the left.
-3. Place Spark generators in the back. Cover threatened lanes with Pulse, then combine Frost and Nova. Put Bastion in front to buy time.
+1. Select an unlocked sector and choose **Deploy squad**. Tap an alien in the scouting report to see its behavior and counter. Pick exactly five different robots, then choose **Start mission**. Your first pick goes in slot 1. Tap a selected robot or its slot to remove it before launch. Every sector, retry and Survival run starts with a fresh selection.
+2. Select a robot card, then an empty tile. Aliens enter from the right. During a wave the card shows how long that model takes to recharge. Between waves you can place any drafted model you can afford. In the first Cadet mission you can prepare until you press **Send wave**. Veteran and Survival use a timed deployment window.
+3. Match your formation to the incoming aliens. A Vaulter jumps one defender. Put another behind it. Arc can hit a Shellback through its shield. When a Broodpod hatches, a nearby armed Fuse can catch both young Scouts.
 4. Tap a gold bolt to collect 35 energy. The Collect button or E gathers every available bolt. Orbital strike clears a threatened lane, and each lane also has one automatic emergency sweeper.
 5. Clear every wave to unlock the next sector. Remaining core integrity determines your stars.
 
 | Control                  | Action                                                         |
 | ------------------------ | -------------------------------------------------------------- |
-| `1`–`5`                  | Select a robot                                                 |
+| `1`–`5`                  | Select the drafted robot in that card slot                     |
 | `Q` then a lane          | Orbital strike                                                 |
 | `R` then a robot         | Recycle for up to 50% of its cost                              |
 | `E`                      | Collect all visible energy cells                               |

@@ -1,3 +1,4 @@
+import { chooseSquad } from './squad';
 import { expect, test, type Page } from '@playwright/test';
 import layouts from '../../src/assets/motion/poses.json' with { type: 'json' };
 import gaits from '../../src/game/gaits.json' with { type: 'json' };
@@ -30,6 +31,7 @@ test('the offline alien guide plays the equipped walk and attack frames and resu
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Deploy squad' }).click();
+  await chooseSquad(page);
   await page.getByRole('button', { name: 'Lane 3, column 2, empty', exact: true }).click();
   await openAliens(page);
   const boardPaints = await page.locator('#battlefield').evaluateHandle((el: HTMLCanvasElement) => {
@@ -43,7 +45,7 @@ test('the offline alien guide plays the equipped walk and attack frames and resu
     return count;
   });
   const species = page.getByLabel('Species', { exact: true });
-  await expect(species.locator('option')).toHaveCount(5);
+  await expect(species.locator('option')).toHaveCount(8);
   for (const kind of Object.keys(ENEMIES) as EnemyKind[]) {
     await species.selectOption(kind);
     await expect(page.locator('.alien-details dd')).toHaveText(
@@ -169,6 +171,7 @@ test('the guide and pause have separate touch targets on a narrow Russian battle
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
   await page.locator('#start-button').tap();
+  await chooseSquad(page);
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 568, height: 320 },

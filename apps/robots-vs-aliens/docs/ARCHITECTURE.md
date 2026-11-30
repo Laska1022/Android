@@ -8,7 +8,7 @@ Vite + strict TypeScript, Canvas 2D, semantic HTML controls, CSS, Web Audio, a g
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `src/game/engine.ts`         | Deterministic fixed-step simulation, content definitions, economy, collisions, wave lifecycle, combat events |
 | `src/game/render.ts`         | Composites unit sprites, cached landscape, projectiles and light effects on the tactical canvas              |
-| `src/assets/`                | Bundled WebP command scene, five battlefields and ten class sprites. See [asset provenance](ASSETS.md).      |
+| `src/assets/`                | Bundled WebP command scene, five battlefields and sixteen unit portraits. See [asset provenance](ASSETS.md). |
 | `src/game/audio.ts`          | Gesture-unlocked synthesized effects, bounded transient voices, mute                                         |
 | `src/game/storage.ts`        | Versioned, validated, failure-tolerant local saves                                                           |
 | `src/i18n/`                  | English and Russian interface text, number formatting and device-language selection                          |
@@ -67,6 +67,8 @@ The alien guide reads base health from `ENEMIES` and gets localized advice from 
 ## Player preferences and incoming attacks in 1.4
 
 In 1.5.1, `GameNavigationPlugin` registers a lifecycle-bound AndroidX Back callback. The game claims it during a mission or dialog. A cancelable `rvaBack` event calls the same screen navigation as Escape. A page navigation clears the native claim, and an unhandled event delegates to the Android dispatcher. The bare command screen leaves system Back available.
+
+Before creating a playable mission, the controller opens a new `SquadDraft`. Cancel restores the previous command, pause or result screen. A confirmed draft constructs `Game` with five unique IDs. The engine owns that fixed card order, rejects undrafted robots and advances each card’s recharge on simulation time. The campaign and Survival scouting lists and reserved specialist arrivals use the same schedule. Broodpod offspring participate in wave completion. Arc and Mender emit short-lived links consumed by the renderer.
 
 The game queues the actual next spawn in `Game`. Its `incomingThreat` view exposes the row and optionally the kind, depending on the active mission difficulty. The DOM warning reads that view without consuming RNG. Preparation, pause, speed changes and the subsequent arrival share one queued decision. The warning clears after the last spawn, defeat or victory. Skin code receives no private spawn information.
 

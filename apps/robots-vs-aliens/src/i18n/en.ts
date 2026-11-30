@@ -30,6 +30,7 @@ export const en = {
     speed: 'Toggle double speed',
     robotSystems: 'ROBOT SYSTEMS',
     loadout: 'Squad loadout',
+    starterRobots: 'Starter robots',
     strike: 'Orbital strike',
     strikeSelect: 'Select orbital strike, then select a lane',
     recycle: 'Recycle',
@@ -50,6 +51,9 @@ export const en = {
     brute: 'Brute',
     spitter: 'Spitter',
     overlord: 'Overlord',
+    vaulter: 'Vaulter',
+    shellback: 'Shellback',
+    broodpod: 'Broodpod',
   } satisfies Record<EnemyKind, string>,
   robotSkins: ROBOT_SKINS as Record<RobotSkin, string>,
   alienSkins: ALIEN_SKINS as Record<AlienSkin, string>,
@@ -58,6 +62,17 @@ export const en = {
   difficulty: { cadet: 'Cadet', veteran: 'Veteran' },
   selectBot: (name: string, cost: number, description: string) =>
     `Select ${name}, ${cost} energy. ${description}`,
+  squad: {
+    title: 'Choose your squad',
+    help: 'Pick five robots for this map. Pick order sets your card slots.',
+    threats: 'Incoming aliens',
+    roster: 'Robot roster',
+    count: (n: number, total: number) => `${n} of ${total} selected`,
+    launch: 'Start mission',
+    remove: (name: string) => `Remove ${name} from squad`,
+    seconds: (n: number) => `${n}s`,
+    cooling: (name: string, n: number) => `${name} will be ready in ${n}s.`,
+  },
   strikeTitle: 'ORBITAL STRIKE / 42s RECHARGE',
   recycleTitle: 'RECYCLE / SALVAGE',
   strikeDescription: 'Select a lane to deal 320 damage to every alien in it.',
@@ -73,7 +88,7 @@ export const en = {
   startHere: 'START HERE',
   battlefield: (name: string) => `${name} battlefield, five defense lanes`,
   incoming: (lane: number) => `Incoming · Lane ${lane}`,
-  startTip: 'Deploy Pulse in threatened lanes. Collect gold cells for energy.',
+  startTip: 'Cover the incoming lane. Collect gold cells for energy.',
   pickup: (value: number, lane: number) => `Collect ${value} energy in lane ${lane}`,
   collected: (value: number) => `+${value} energy`,
   prepare: 'PREPARE YOUR SQUAD',
@@ -86,7 +101,8 @@ export const en = {
   campaignHint: (name: string) => `${name} campaign · Change in Settings`,
   paused: 'Simulation paused',
   covered: (lane: number) => `Lane ${lane} covered. Send wave when ready.`,
-  firstPatrol: (lane: number) => `Place Pulse in lane ${lane} (center), then Send wave.`,
+  firstPatrol: (lane: number, name: string) =>
+    `Place ${name} in lane ${lane} (center), then Send wave.`,
   hostiles: (n: number) => `${n} hostiles detected`,
   goldHint: 'Collect gold cells for energy',
   points: (n: number) => `${numbers.format(n)} points`,
@@ -175,10 +191,24 @@ export const en = {
         counter:
           'Slow it with Frost, concentrate your gunners in its lane and use an orbital strike.',
       },
+      vaulter: {
+        behavior:
+          'Vaults over the first defender in its lane. It lands behind that robot and attacks the next one on foot.',
+        counter: 'Place two defenders in the same lane to catch it after the jump.',
+      },
+      shellback: {
+        behavior:
+          'Carries a shield that absorbs 120 damage at base strength before its body takes a hit.',
+        counter: 'Arc passes through the shield. Other weapons can wear it down.',
+      },
+      broodpod: {
+        behavior: 'Releases two small, faster Scouts in the same lane when destroyed on the field.',
+        counter: 'Keep a Fuse behind the front line or use Nova to hit both hatchlings.',
+      },
     } satisfies Record<EnemyKind, { behavior: string; counter: string }>,
   },
   guideIntro:
-    'Aliens advance from the right. The incoming marker shows the next lane. Cadet also identifies the alien. Place robots on empty tiles to protect the core on the left.',
+    'Scout the incoming aliens and choose five robots before every map. Aliens enter from the right. The lane marker shows their next approach. During a wave, each robot card needs a few seconds to recharge after deployment.',
   guideNotes: [
     [
       'Build an economy.',
@@ -206,7 +236,7 @@ export const en = {
   strikeCooling: 'Orbital strike is recharging.',
   recycleEmpty: 'Select a tile with a robot to recycle.',
   occupied: 'That tile is occupied. Choose an empty tile.',
-  insufficient: (cost: number) => `Need ${cost} energy. Collect gold cells or deploy Spark.`,
+  insufficient: (cost: number) => `Need ${cost} energy. Collect gold cells to recharge.`,
   finalWave: 'FINAL WAVE · HOLD THE LINE',
   waveBanner: (n: number) => `WAVE ${String(n).padStart(2, '0')} · INCOMING`,
   breach: 'Core breached! Reinforce the open lane.',

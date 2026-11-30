@@ -17,11 +17,14 @@ import {
   FIRST_PATROL_LANE,
   Game,
   SECTORS,
+  STARTER_SQUAD,
+  isMissionSquad,
   startingEnergy,
   type BotKind,
 } from './game/engine';
 import { Renderer, botIcon, alienIcon } from './game/render';
 import { FieldGuide } from './game/field-guide';
+import { SquadDraft, renderSquadPlanner } from './game/squad-planner';
 import { LaneWarning } from './game/lane-warning';
 import { fieldTextures, isBattleLayout, isFieldSkin } from './game/field';
 import { GAME_BACK_EVENT, setGameBackHandled } from './game/navigation';
@@ -51,7 +54,6 @@ const icons = {
 };
 const icon = (name: keyof typeof icons) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${icons[name]}</svg>`;
-const kinds = Object.keys(BOTS) as BotKind[];
 const save = loadSave();
 function preferredLanguage() {
   return resolveLanguage(save.language, [...(navigator.languages ?? []), navigator.language]);
@@ -73,6 +75,7 @@ let previousPhase = game.phase;
 let hudClock = 0;
 let returnFocus: HTMLElement | null = null;
 let resumeAfterDialog = false;
+let planning: { draft: SquadDraft; parent: (() => void) | null; triggerId: string } | null = null;
 
 $('#app').innerHTML = `
   <header class="site-header">
@@ -96,8 +99,8 @@ $('#app').innerHTML = `
           <div class="battle-toolbar"><div class="tactical-status"><span class="pulse-dot"></span><span id="tactical-status"></span></div><div class="battle-actions"><button id="collect-button" class="tool-button" disabled>${icon('bolt')} <span data-caption="collect"></span> <span id="pickup-count">0</span></button><button id="speed-button" class="tool-button" data-label="speed" aria-pressed="false">1×</button><button id="wave-button" class="tool-button next-wave" disabled></button></div></div>
         </div>
         <aside class="deck">
-          <div class="deck-heading"><div><span class="eyebrow" data-caption="robotSystems"></span><h2 data-caption="loadout"></h2></div><span class="count">05</span></div>
-          <div class="bot-cards">${kinds.map((kind, i) => `<button class="bot-card" data-bot="${kind}" style="--bot-color:${BOTS[kind].color}"><span class="keycap">${i + 1}</span><img src="${botIcon(kind, save.robotSkin)}" alt=""/><span class="bot-details"><strong></strong><small></small></span><span class="bot-cost">${icon('bolt')}${BOTS[kind].cost}</span></button>`).join('')}</div>
+          <div class="deck-heading"><div><span class="eyebrow" data-caption="robotSystems"></span><h2 id="bank-title"></h2></div><span class="count">05</span></div>
+          <div class="bot-cards"></div>
           <div class="loadout-tip"><span id="selected-name"></span><p id="selected-description"></p></div>
           <div class="abilities"><button id="beam-button" class="ability" data-label="strikeSelect" aria-pressed="false">${icon('target')}<span><span data-caption="strike"></span><small id="beam-status"></small></span></button><button id="recycle-button" class="recycle-button" data-label="recycleSelect" aria-pressed="false">${icon('recycle')}<span data-caption="recycle"></span></button></div>
         </aside>
@@ -154,7 +157,23 @@ function persist(preferences: Partial<Preferences> = {}) {
   });
   $('#best-score').textContent = t.number(save.best);
 }
+function cardBank() {
+  return menu ? STARTER_SQUAD : game.squad;
+}
+function renderBank() {
+  $('#bank-title').textContent = menu ? t.labels.starterRobots : t.labels.loadout;
+  $('.bot-cards').innerHTML = cardBank()
+    .map((kind, i) => {
+      const { name, role, description } = t.bots[kind];
+      return `<button class="bot-card" data-bot="${kind}" style="--bot-color:${BOTS[kind].color}" aria-label="${t.selectBot(name, BOTS[kind].cost, description)}">
+      <span class="keycap">${i + 1}</span><img src="${botIcon(kind, save.robotSkin)}" alt=""/>
+      <span class="bot-details"><strong>${name}</strong><small>${role}</small></span>
+      <span class="bot-cost">${icon('bolt')}${BOTS[kind].cost}</span><span class="card-wait" aria-hidden="true"></span></button>`;
+    })
+    .join('');
+}
 function select(choice: typeof selected) {
+  if (choice !== 'beam' && choice !== 'recycle' && !cardBank().includes(choice)) return;
   selected = choice;
   renderer.selection = choice;
   document.querySelectorAll<HTMLButtonElement>('[data-bot]').forEach((b) => {
@@ -210,14 +229,48 @@ function updateSectors() {
     b.setAttribute('aria-label', t.sectorLabel(i + 1, t.sectors[i].name, i > save.unlocked));
   });
 }
-function start(endless = false) {
+function renderPlan() {
+  if (!planning) return;
+  const { draft } = planning;
+  const modal = $('#modal');
+  modal.classList.add('squad-modal');
+  renderModal(t.squad.title, '<div id="squad-planner"></div>');
+  modal.querySelector('.eyebrow')!.textContent = draft.endless
+    ? t.survival
+    : t.sectorNumber(draft.sector + 1) + ' · ' + t.sectors[draft.sector].name;
+  renderSquadPlanner($('#squad-planner'), draft, t, save.robotSkin, save.alienSkin, deploy);
+  $('.modal-close').onclick = cancelPlan;
+}
+function planMission(target: number, endless = false, triggerId = 'start-button') {
+  planning = { draft: new SquadDraft(target, endless), parent: renderDialog, triggerId };
+  if (renderDialog) {
+    renderDialog = renderPlan;
+    renderPlan();
+    $('#modal').focus();
+  } else openModal(renderPlan);
+}
+function cancelPlan() {
+  if (!planning) return;
+  const { parent, triggerId } = planning;
+  planning = null;
+  $('#modal').classList.remove('squad-modal');
+  if (parent) {
+    renderDialog = parent;
+    parent();
+  } else closeModal();
+  document.getElementById(triggerId)?.focus({ preventScroll: true });
+}
+function deploy() {
+  if (!planning || !isMissionSquad(planning.draft.picks)) return;
+  const { sector: target, endless, picks } = planning.draft;
   renderer.prepareBattle();
   audio.unlock();
   menu = false;
   closeModal(false);
+  setSector(target);
   energyLayer.replaceChildren();
   energyButtons.clear();
-  game = new Game(sector, endless, undefined, save.difficulty);
+  game = new Game(target, endless, undefined, save.difficulty, picks);
   updateMissionLayout();
   window.scrollTo(0, 0);
   previousPhase = 'playing';
@@ -229,7 +282,8 @@ function start(endless = false) {
   $('#endless-button').setAttribute('disabled', '');
   $('#speed-button').textContent = '1×';
   $('#speed-button').setAttribute('aria-pressed', 'false');
-  select('pulse');
+  renderBank();
+  select(game.squad[0]);
   updateSectors();
   updateHud();
   if (!game.awaitingLaunch) toast((copy) => copy.startTip);
@@ -246,6 +300,8 @@ function mainMenu() {
   $('#pause-button').setAttribute('disabled', '');
   $('#endless-button').removeAttribute('disabled');
   $('#arena').classList.remove('is-playing');
+  renderBank();
+  select(STARTER_SQUAD[0]);
   updateSectors();
   updateHud();
   $('#start-button').focus();
@@ -324,7 +380,10 @@ function updateHud() {
       : game.awaitingLaunch
         ? game.bots.some((bot) => bot.row === FIRST_PATROL_LANE - 1 && BOTS[bot.kind].damage > 0)
           ? t.covered(FIRST_PATROL_LANE)
-          : t.firstPatrol(FIRST_PATROL_LANE)
+          : t.firstPatrol(
+              FIRST_PATROL_LANE,
+              t.bots[game.squad.find((kind) => BOTS[kind].damage > 0 && kind !== 'fuse')!].name,
+            )
         : game.waveActive
           ? `${t.hostiles(game.enemies.length)} · ${game.pickups.length && game.wave === 1 ? t.goldHint : t.points(game.score)}`
           : t.nextWave(game.wave + 1);
@@ -339,14 +398,20 @@ function updateHud() {
   $('#pickup-count').textContent = String(game.pickups.length);
   $<HTMLButtonElement>('#collect-button').disabled =
     menu || game.phase !== 'playing' || !game.pickups.length;
-  document
-    .querySelectorAll<HTMLElement>('[data-bot]')
-    .forEach((b) =>
-      b.classList.toggle(
-        'unaffordable',
-        !menu && BOTS[b.dataset.bot as BotKind].cost > game.energy,
-      ),
-    );
+  for (const button of document.querySelectorAll<HTMLElement>('[data-bot]')) {
+    const kind = button.dataset.bot as BotKind;
+    const remaining = menu ? 0 : Math.ceil(game.cardCooldown(kind));
+    button.classList.toggle('unaffordable', !menu && BOTS[kind].cost > game.energy);
+    button.classList.toggle('cooling', remaining > 0);
+    const wait = remaining ? t.squad.seconds(remaining) : '';
+    const clock = button.querySelector('.card-wait')!;
+    if (clock.textContent !== wait) clock.textContent = wait;
+    const bot = t.bots[kind];
+    const label =
+      t.selectBot(bot.name, BOTS[kind].cost, bot.description) +
+      (remaining ? ' ' + t.squad.cooling(bot.name, remaining) : '');
+    if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+  }
   document.querySelectorAll<HTMLButtonElement>('.cell').forEach((b) => {
     const row = Number(b.dataset.row),
       col = Number(b.dataset.col);
@@ -382,6 +447,8 @@ function openModal(render: () => void) {
   updateHud();
 }
 function closeModal(resume = true) {
+  planning = null;
+  $('#modal').classList.remove('squad-modal');
   guide.close();
   renderDialog = null;
   $('#modal-backdrop').hidden = true;
@@ -404,7 +471,7 @@ function renderPause() {
     `<p>${t.pauseHelp}</p><div class="modal-actions"><button class="primary" id="resume-button">${t.resume} ${icon('arrow')}</button><button class="secondary" id="restart-button">${t.restart}</button><button class="text-button" id="quit-button">${t.quit}</button></div>`,
   );
   $('#resume-button').onclick = () => closeModal();
-  $('#restart-button').onclick = () => start(game.endless);
+  $('#restart-button').onclick = () => planMission(sector, game.endless, 'restart-button');
   $('#quit-button').onclick = mainMenu;
 }
 function finish() {
@@ -423,20 +490,17 @@ function renderResult(won: boolean, stars: number) {
     won ? t.won : t.lost,
     `<div class="result-emblem">${won ? '✦' : '⌁'}</div><p>${won ? t.winHelp : t.lossHelp}</p>${won ? `<div class="stars" aria-label="${t.stars(stars)}">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div>` : ''}<div class="result-stats"><div><strong>${t.number(game.score)}</strong><span>${t.score}</span></div><div><strong>${game.kills}</strong><span>${t.stopped}</span></div><div><strong>${Math.floor(game.time / 60)}:${String(Math.floor(game.time % 60)).padStart(2, '0')}</strong><span>${t.time}</span></div></div><div class="modal-actions">${won && sector < 4 ? `<button class="primary" id="next-sector">${t.nextSector} →</button>` : ''}<button class="${won && sector < 4 ? 'secondary' : 'primary'}" id="retry-button">${won ? t.playAgain : t.retry}</button><button class="text-button" id="quit-button">${t.quit}</button></div>`,
   );
-  $('#retry-button').onclick = () => start(game.endless);
+  $('#retry-button').onclick = () => planMission(sector, game.endless, 'retry-button');
   $('#quit-button').onclick = mainMenu;
   const next = document.querySelector<HTMLElement>('#next-sector');
-  if (next)
-    next.onclick = () => {
-      setSector(sector + 1);
-      start();
-    };
+  if (next) next.onclick = () => planMission(sector + 1, false, 'next-sector');
   $('.modal-close').onclick = mainMenu;
 }
 
 function handleGameBack() {
   if (menu && $('#modal-backdrop').hidden) return false;
-  if (!menu && (game.phase === 'won' || game.phase === 'lost')) mainMenu();
+  if (planning) cancelPlan();
+  else if (!menu && (game.phase === 'won' || game.phase === 'lost')) mainMenu();
   else if (!$('#modal-backdrop').hidden) closeModal();
   else pause();
   return true;
@@ -445,11 +509,8 @@ window.addEventListener(GAME_BACK_EVENT, (event) => {
   if (handleGameBack()) event.preventDefault();
 });
 syncBackHandling();
-$('#start-button').onclick = () => start();
-$('#endless-button').onclick = () => {
-  setSector(0);
-  start(true);
-};
+$('#start-button').onclick = () => planMission(sector);
+$('#endless-button').onclick = () => planMission(0, true, 'endless-button');
 $('#pause-button').onclick = pause;
 $('#wave-button').onclick = () => {
   if (game.startWave()) updateHud();
@@ -469,13 +530,12 @@ $('#beam-button').onclick = () => {
   select('beam');
 };
 $('#recycle-button').onclick = () => select('recycle');
-document.querySelectorAll<HTMLButtonElement>('[data-bot]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      audio.unlock();
-      select(b.dataset.bot as BotKind);
-    }),
-);
+$('.bot-cards').onclick = (event) => {
+  const card = (event.target as HTMLElement).closest<HTMLElement>('[data-bot]');
+  if (!card) return;
+  audio.unlock();
+  select(card.dataset.bot as BotKind);
+};
 document.querySelectorAll<HTMLButtonElement>('[data-sector]').forEach(
   (b) =>
     (b.onclick = () => {
@@ -615,14 +675,22 @@ document.querySelectorAll<HTMLButtonElement>('.cell').forEach((cell) => {
     if (selected === 'beam') {
       if (game.beam(row)) {
         toast((copy) => copy.strikeFired);
-        select('pulse');
+        select(game.squad[0]);
       } else toast((copy) => copy.strikeCooling);
     } else if (selected === 'recycle') {
       if (!game.recycle(row, col)) toast((copy) => copy.recycleEmpty);
     } else if (!game.place(selected, row, col)) {
       const cost = BOTS[selected].cost;
       const occupied = game.bots.some((bot) => bot.row === row && bot.col === col);
-      toast((copy) => (occupied ? copy.occupied : copy.insufficient(cost)));
+      const kind = selected;
+      const wait = Math.ceil(game.cardCooldown(kind));
+      toast((copy) =>
+        occupied
+          ? copy.occupied
+          : wait
+            ? copy.squad.cooling(copy.bots[kind].name, wait)
+            : copy.insufficient(cost),
+      );
     }
     updateHud();
   };
@@ -689,7 +757,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea'))
     return;
-  if (e.key >= '1' && e.key <= '5') select(kinds[Number(e.key) - 1]);
+  if (e.key >= '1' && e.key <= '5') select(cardBank()[Number(e.key) - 1]);
   const key = e.key.toLowerCase();
   if ((key === 'q' || key === 'й') && !$<HTMLButtonElement>('#beam-button').disabled)
     select('beam');
@@ -762,13 +830,7 @@ function applyLanguage() {
     el.textContent = t.labels[el.dataset.caption as Label];
   for (const el of document.querySelectorAll<HTMLElement>('[data-label]'))
     el.setAttribute('aria-label', t.labels[el.dataset.label as Label]);
-  for (const card of document.querySelectorAll<HTMLElement>('[data-bot]')) {
-    const kind = card.dataset.bot as BotKind;
-    const { name, role, description } = t.bots[kind];
-    card.querySelector('strong')!.textContent = name;
-    card.querySelector('small')!.textContent = role;
-    card.setAttribute('aria-label', t.selectBot(name, BOTS[kind].cost, description));
-  }
+  renderBank();
   $('#best-score').textContent = t.number(save.best);
   setSector(sector);
   updateSectors();

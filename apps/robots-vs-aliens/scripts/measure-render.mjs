@@ -36,14 +36,14 @@ try {
     renderer.robotSkin = alternate ? 'foundry' : 'standard';
     renderer.alienSkin = alternate ? 'riftborn' : 'standard';
     renderer.prepareBattle?.(); // The 1.4.0 baseline loads its art on first draw.
-    const game = new Game(4, false, 1254);
+    const robots = 'arc' in BOTS ? ['pulse', 'frost', 'arc', 'fuse', 'mender'] : Object.keys(BOTS);
+    const game = new Game(4, false, 1254, 'cadet', robots);
     game.energy = 10000;
-    const robots = Object.keys(BOTS);
     const aliens = Object.keys(ENEMIES);
     for (let i = 0; i < 30; i++) {
       const row = i % 5;
-      game.place(robots[(i + Math.floor(i / 5)) % 5], row, Math.floor(i / 5));
-      game.spawn(aliens[(row + Math.floor(i / 5)) % 5], row, 5.5 + (i % 6) * 0.56);
+      game.place(robots[(i + Math.floor(i / 5)) % robots.length], row, Math.floor(i / 5));
+      game.spawn(aliens[(row + Math.floor(i / 5)) % aliens.length], row, 5.5 + (i % 6) * 0.56);
     }
     game.particles.length = 0;
     for (let i = 0; i < 15; i++) game.burst(5 + game.random() * 3, (i % 5) + 0.5, '#e7d9ae', 8);
