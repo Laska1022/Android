@@ -2,20 +2,20 @@
 
 ## Spitter acid bypasses Bastion at close range
 
-**Open in 1.9.0.** On November 30, 2026, Chromium reproduced this using the web files extracted from the published Android APK. The field guide says Bastion intercepts acid aimed down its lane. If the player deploys Bastion on a Spitter that has just crossed the middle of a tile, the Spitter stops to attack, but its acid hits the robot behind Bastion. [Reviewed release](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.9.0)
+**Fixed in 1.9.1.** In 1.9.0, deploying Bastion on a Spitter just after it crossed the middle of a tile let its acid hit the robot behind Bastion. Chromium reproduced the issue using the web files extracted from the published Android APK. [Original release](https://github.com/Laska1022/Android/releases/tag/robots-vs-aliens-v1.9.0)
 
 1. Play **The hollow** on Cadet with Bastion and Spark in the squad. Let a Spitter enter column 9 on an empty lane.
 2. When the Spitter’s center is just left of the tile’s center, place Bastion on that tile. Immediately place Spark one column to its left in the same lane.
-3. After four seconds, inspect both robots’ health. Repeating the placements a little earlier shows the expected interception.
+3. After four seconds, inspect both robots’ health. Repeat the placements just before the Spitter reaches the tile center.
 
 The controlled runs used seed 553, the first scheduled enemy in lane 3, the normal starting budget and 1× speed. Bastion started at 950 HP and Spark at 130 HP. The released interface and the fixed-step simulation gave the same readings.
 
-| Placement time after sending the wave | Bastion HP after four seconds | Spark HP after four seconds |
-| --- | ---: | ---: |
-| 7.85 s, before the Spitter reaches the tile center | 899 | 130 |
-| 9.78 s, just after it passes the center | 950 | 79 |
+| Placement time after sending the wave | 1.9.0 Bastion HP | 1.9.0 Spark HP | 1.9.1 Bastion HP | 1.9.1 Spark HP |
+| --- | ---: | ---: | ---: | ---: |
+| 7.85 s, before the Spitter reaches the tile center | 899 | 130 | 899 | 130 |
+| 9.78 s, just after it passes the center | 950 | 79 | 899 | 130 |
 
-At the later placement, the Spitter still selects Bastion as its blocker. Its projectile starts 0.3 tiles to the Spitter’s left, beyond Bastion’s collision interval, and travels left into Spark. A regression test should verify that Bastion absorbs the acid at both positions. [Projectile origin](https://github.com/Laska1022/Android/blob/4c9f6815dd9255d05790f38980594a6aee036808/apps/robots-vs-aliens/src/game/engine.ts#L677-L688) · [Acid collision](https://github.com/Laska1022/Android/blob/4c9f6815dd9255d05790f38980594a6aee036808/apps/robots-vs-aliens/src/game/engine.ts#L715-L726)
+In 1.9.0 the Spitter selected Bastion as its blocker, but its projectile started beyond Bastion’s left edge. In 1.9.1 the projectile starts at that edge whenever the two overlap far enough for the muzzle to pass it. The regression tests cover both placements and intercepting a shot already in flight. [Combat engine](../src/game/engine.ts) · [Regression tests](../tests/unit/engine.test.ts)
 
 ## Earlier reports from 1.5.2
 

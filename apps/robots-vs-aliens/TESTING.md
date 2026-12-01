@@ -67,6 +67,14 @@ Android UI frame statistics, WebView animation callbacks and simulated game time
 
 ## Validation record
 
+### December 1, 2026 · 1.9.1, Android code 13
+
+The full web check passed 47 unit tests, strict TypeScript, the production build and 66 desktop/mobile browser scenarios. Playwright skipped ten platform-specific cases. The close-range regression failed on 1.9.0 when Spark took all three Spitter hits. Both placements pass on 1.9.1. A third test deploys Bastion after acid is in flight and verifies that it intercepts the shot. [Engine tests](tests/unit/engine.test.ts)
+
+Chromium 156 replayed The Hollow from the 1.9.0 release APK and the local 1.9.1 APK using a mouse and landscape phone touch emulation. At 7.85 and 9.78 seconds into wave one, Bastion was deployed in lane 3, column 9, followed by Spark in column 8. Four seconds later, 1.9.1 showed 899 HP for Bastion and 130 HP for Spark at both timings. [Before and after](docs/KNOWN_BUGS.md#spitter-acid-bypasses-bastion-at-close-range)
+
+Capacitor sync, Gradle `assembleDebug` and `lintDebug` passed. Lint reported four warnings and zero errors. The local APK passed v2 signature verification, declared version 1.9.1 and code 13, and matched all 94 production web files. ADB listed no connected device.
+
 ### November 30, 2026 · 1.9.0, Android code 12
 
 The full web check passed 44 unit tests, strict TypeScript, the production build and 66 desktop/mobile Chromium scenarios. Playwright skipped ten scenarios on the platforms their test definitions exclude. The squad tests cover five unique picks, clearing a draft, fixed deployment order, keyboard shortcuts, model-specific recharge and pause. Seeded simulations exercise shield penetration, chain targeting, mine arming and blast radius, repair range, vaulting, hatchlings and the advertised species in every sector and Survival. Three starting-budget Cadet runs clear First Contact at full integrity. The browser tests exercise restart, retry, next-sector and offline Survival drafts in English and Russian. [Squad picker](docs/screenshots/mission-squad.webp) · [Specialist combat](docs/screenshots/mission-specialists.webp)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOTS, Game } from '../../src/game/engine';
+import { BOTS, ENEMIES, Game } from '../../src/game/engine';
 
 function advance(game: Game, seconds: number) {
   for (let i = 0; i < Math.ceil(seconds * 60); i++) game.update(1 / 60);
@@ -98,6 +98,34 @@ describe('combat', () => {
     s.spawn('spitter', 2, 4);
     advance(s, 2);
     expect(s.bots[0].hp).toBeLessThan(BOTS.bastion.hp);
+  });
+  it.each([8.65, 8.36])('Bastion shields Spark from a Spitter at x=%s on its tile', (x) => {
+    const game = sandbox();
+    game.spawn('spitter', 2, x);
+    expect(game.place('bastion', 2, 8)).toBe(true);
+    expect(game.place('spark', 2, 7)).toBe(true);
+    const [bastion, spark] = game.bots;
+
+    advance(game, 4.5);
+
+    expect([bastion.hp, spark.hp]).toEqual([
+      BOTS.bastion.hp - 3 * ENEMIES.spitter.damage,
+      BOTS.spark.hp,
+    ]);
+  });
+  it('Bastion can intercept acid already flying toward Spark', () => {
+    const game = sandbox();
+    game.place('spark', 2, 1);
+    game.spawn('spitter', 2, 4);
+    advance(game, 0.65);
+    expect(game.shots.map((shot) => shot.kind)).toEqual(['acid']);
+
+    expect(game.place('bastion', 2, 2)).toBe(true);
+    advance(game, 0.5);
+
+    const [spark, bastion] = game.bots;
+    expect(spark.hp).toBe(BOTS.spark.hp);
+    expect(bastion.hp).toBe(BOTS.bastion.hp - ENEMIES.spitter.damage);
   });
   it('orbital strike affects one lane and observes cooldown', () => {
     const g = sandbox();

@@ -4,11 +4,11 @@
 
 The game lives in `apps/robots-vs-aliens/` of `Laska1022/Android`. It runs offline in a browser or its Capacitor Android host. Run all game commands from this directory. See [AGENTS.md](AGENTS.md) for code ownership, [TESTING.md](TESTING.md) for reproducible checks and physical evidence, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
-**Current source is 1.9.0, Android code 12.** All campaign starts, retries, sector advances and Survival runs go through the five-of-eight squad planner. To reproduce a specialist encounter, open Iron Horizon, inspect Shellback, pick Arc, and cover its lane. During waves, a newly placed model recharges while the other four cards remain available. The planner, combat bar and guide support English and Russian. [Download the published APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.9.0/robots-vs-aliens-1.9.0-debug.apk) · [Controls](README.md#how-to-play) · [Release checks](TESTING.md#november-30-2026--190-android-code-12)
+**Current source is 1.9.1, Android code 13.** Bastion now intercepts acid even when deployed on a Spitter just after it crosses the tile center. The Hollow replay records the health of both Bastion and the Spark it protects. [Reproduction and health readings](docs/KNOWN_BUGS.md#spitter-acid-bypasses-bastion-at-close-range) · [1.9.1 release checks](TESTING.md#december-1-2026--191-android-code-13)
+
+**Version 1.9.0 introduced mission squads.** All campaign starts, retries, sector advances and Survival runs go through the five-of-eight squad planner. To reproduce a specialist encounter, open Iron Horizon, inspect Shellback, pick Arc, and cover its lane. During waves, a newly placed model recharges while the other four cards remain available. The planner, combat bar and guide support English and Russian. [Download the 1.9.0 APK](https://github.com/Laska1022/Android/releases/download/robots-vs-aliens-v1.9.0/robots-vs-aliens-1.9.0-debug.apk) · [Controls](README.md#how-to-play) · [1.9.0 release checks](TESTING.md#november-30-2026--190-android-code-12)
 
 The planner in `src/game/squad-planner.ts` holds the temporary choices. `Game` validates the five robot IDs and their order, enforces membership and recharge, and supplies the same specialist schedule for scouting and combat. Drafts belong to a mission attempt. Campaign progress still uses the existing save. On a phone, check the draft in both orientations, use Android Back during a restart draft, return to the original battle and confirm that the deployed robots are still on their tiles.
-
-**Open combat bug in 1.9.0.** A Spitter can fire past a Bastion deployed on its tile and damage the robot behind it. Both the published web bundle and the seeded simulation reproduce the misplaced shot. [Reproduction and health readings](docs/KNOWN_BUGS.md#spitter-acid-bypasses-bastion-at-close-range)
 
 ## Earlier field guide release
 

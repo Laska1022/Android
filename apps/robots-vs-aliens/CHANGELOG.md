@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 · December 1, 2026
+
+- Bastion intercepts acid when deployed on a Spitter that has just crossed the center of its tile. Spark and other robots behind it stay protected. [Combat reproduction](docs/KNOWN_BUGS.md#spitter-acid-bypasses-bastion-at-close-range)
+
 ## 1.9.0 · November 30, 2026
 
 - Preview the invading species and pick five of eight robots before each campaign sector, retry or Survival run. The card bank follows pick order, including keyboard shortcuts 1–5. During waves, each model recharges independently after placement. [Squad picker](docs/screenshots/mission-squad.webp)

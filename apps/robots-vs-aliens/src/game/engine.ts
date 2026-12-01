@@ -1,6 +1,7 @@
 export const ROWS = 5;
 export const COLS = 9;
 const ENEMY_HIT_RADIUS = 0.3;
+const BOT_HIT_INSET = 0.2;
 export type BotKind = 'pulse' | 'spark' | 'frost' | 'nova' | 'bastion' | 'arc' | 'fuse' | 'mender';
 export type EnemyKind =
   'scout' | 'runner' | 'brute' | 'spitter' | 'overlord' | 'vaulter' | 'shellback' | 'broodpod';
@@ -681,7 +682,8 @@ export class Game {
             this.shots.push({
               id: ++this.id,
               row: e.row,
-              x: e.x - 0.3,
+              // An overlapping defender must still intercept the left-moving shot.
+              x: Math.max(e.x - 0.3, blocking.col + BOT_HIT_INSET),
               kind: 'acid',
               damage: ENEMIES[e.kind].damage,
               speed: -3,
@@ -717,7 +719,10 @@ export class Game {
       s.x += s.speed * dt;
       if (s.kind === 'acid') {
         const b = this.bots
-          .filter((b) => b.row === s.row && b.col + 0.8 >= s.x && b.col + 0.2 <= oldX)
+          .filter(
+            (b) =>
+              b.row === s.row && b.col + 1 - BOT_HIT_INSET >= s.x && b.col + BOT_HIT_INSET <= oldX,
+          )
           .sort((a, b) => b.col - a.col)[0];
         if (b) {
           b.hp -= s.damage;
