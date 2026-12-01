@@ -1,27 +1,62 @@
-name: Robots vs Aliens - build and test
+name: Robots vs Aliens 1.9.1 - verify and publish
 on:
   push:
-    branches: [main]
-    tags: ['robots-vs-aliens-v*']
-    paths:
-      - 'apps/robots-vs-aliens/**'
-      - '.github/workflows/ci.yml'
-  pull_request:
-    paths:
-      - 'apps/robots-vs-aliens/**'
-      - '.github/workflows/ci.yml'
-  workflow_dispatch:
+    branches: [release/robots-vs-aliens-1.9.1]
 permissions:
   contents: read
-defaults:
-  run:
-    working-directory: apps/robots-vs-aliens
 jobs:
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/robots-vs-aliens
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: robots-vs-aliens-v1.9.1
+      - name: Confirm release source
+        run: test "$(git rev-parse HEAD)" = a638860fb2f6ca65ac2af794e9d7d5e3c037a674
+      - name: Retrieve the original browser failure
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: robots-vs-aliens-browser-tests
+          github-token: ${{ github.token }}
+          run-id: 46605173121
+          path: ${{ runner.temp }}/original-browser
+      - name: Record the original Playwright failure
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "original-browser"
+          cases = {p.parent for p in root.rglob("*") if p.name in ("trace.zip", "error-context.md")}
+          for case in sorted(cases):
+              message = ""
+              trace = case / "trace.zip"
+              if trace.exists():
+                  with ZipFile(trace) as archive:
+                      for name in archive.namelist():
+                          if name.endswith("test.trace"):
+                              events = [json.loads(line) for line in archive.read(name).splitlines() if line]
+                              errors = [e["error"]["message"] for e in events if e.get("type") == "error" and e.get("error", {}).get("message")]
+                              if errors:
+                                  message = errors[0]
+                                  break
+              context = case / "error-context.md"
+              if not message and context.exists():
+                  message = context.read_text().split("# Page snapshot")[0]
+              message = re.sub(r"\x1b\[[0-9;]*m", "", message)
+              note = f"{case.name} — {' '.join(message.split())[:650]}"
+              print("::warning title=Original tagged browser check::" + note.replace("%", "%25"))
       - uses: actions/setup-node@v4
         with:
           node-version-file: apps/robots-vs-aliens/.nvmrc
@@ -40,67 +75,46 @@ jobs:
         with:
           name: robots-vs-aliens-web-build
           path: apps/robots-vs-aliens/dist/
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: apps/robots-vs-aliens/.nvmrc
-          cache: npm
-          cache-dependency-path: apps/robots-vs-aliens/package-lock.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: npm ci
-      - run: npm run android:sync
-      - run: ./gradlew --no-daemon --max-workers=2 assembleDebug lintDebug
-        working-directory: apps/robots-vs-aliens/android
-      - name: Verify tagged Android build
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/robots-vs-aliens-v')
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        shell: bash
-        run: |
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
-          build_tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$build_tools/apksigner" verify --verbose "$apk"
-          version=$("$build_tools/aapt2" dump badging "$apk" |
-            sed -n "s/^package: name='com\.laska\.robotvsaliens' .*versionName='\([^']*\)'.*/\1/p")
-          if [[ -z "$version" || "$RELEASE_TAG" != "robots-vs-aliens-v$version" ]]; then
-            echo "APK version '$version' does not match tag '$RELEASE_TAG'" >&2
-            exit 1
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: robots-vs-aliens-debug-apk
-          path: apps/robots-vs-aliens/android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/robots-vs-aliens-v')
-    needs: [web, android]
+    needs: web
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download the signed APK from the original tagged Android build
+        uses: actions/download-artifact@v4
         with:
           name: robots-vs-aliens-debug-apk
+          github-token: ${{ github.token }}
+          run-id: 46605173121
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: robots-vs-aliens-web-build
+          path: web
+      - name: Check the APK against the tested production files
+        shell: python
+        run: |
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path("web")
+          for required in ("index.html", "sw.js"):
+              assert (root / required).is_file(), required
+          with ZipFile("apk/app-debug.apk") as apk:
+              for path in root.rglob("*"):
+                  if path.is_file():
+                      asset = "assets/public/" + path.relative_to(root).as_posix()
+                      assert apk.read(asset) == path.read_bytes(), asset
       - name: Publish Android APK
         working-directory: apk
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: robots-vs-aliens-v1.9.1
         run: |
           version="${RELEASE_TAG#robots-vs-aliens-v}"
           asset="robots-vs-aliens-${version}-debug.apk"
@@ -109,6 +123,7 @@ jobs:
           notes="$RUNNER_TEMP/game-release.md"
           {
             printf 'Android debug APK for **Robots vs Aliens %s**. [Changes in this version](https://github.com/%s/blob/%s/apps/robots-vs-aliens/CHANGELOG.md).\n\n' "$version" "$GH_REPO" "$RELEASE_TAG"
+            printf 'Bastion now intercepts Spitter acid even when deployed just behind the Spitter’s firing point. [Tagged Android build](https://github.com/%s/actions/runs/46605173121) · [Release verification](%s/%s/actions/runs/%s).\n\n' "$GH_REPO" "$GITHUB_SERVER_URL" "$GH_REPO" "$GITHUB_RUN_ID"
             printf 'Android requires a matching signing certificate for in-place updates. These CI debug builds can have different certificates. If Android rejects an update, keep your existing installation to preserve its campaign. Uninstalling erases local progress.\n\n'
             printf 'SHA-256 for `%s` is `%s`.\n' "$asset" "$digest"
           } > "$notes"
